@@ -3,14 +3,17 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:calm_campus/app_router.dart';
 import 'package:calm_campus/main.dart';
 import 'package:calm_campus/screens/splash_screen.dart';
+import 'package:calm_campus/state/launch_state.dart';
 import 'package:calm_campus/theme/app_colors.dart';
 import 'package:calm_campus/widgets/calm_campus_logo.dart';
 
 void main() {
-  setUp(() => splashCompleted.value = false);
+  setUp(() {
+    splashCompleted.value = false;
+    onboardingCompleted.value = true;
+  });
 
   testWidgets('Splash screen shows the logo, tagline and smooth loading progress',
       (tester) async {

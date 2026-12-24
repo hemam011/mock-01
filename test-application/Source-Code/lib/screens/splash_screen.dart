@@ -57,8 +57,11 @@ class _SplashScreenState extends State<SplashScreen>
     if (_finished || !mounted) return;
     _finished = true;
     _advanceTimer?.cancel();
-    widget.onFinished?.call();
-    context.go('/');
+    if (widget.onFinished != null) {
+      widget.onFinished!.call();
+    } else {
+      context.go('/');
+    }
   }
 
   @override

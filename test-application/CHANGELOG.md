@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [a42c81c] - 2026-12-25 00:06:23 IST
+
+- **Progression**: `a84df4b` --> `a42c81c`
+- **Old Commit Hash**: `a84df4b`
+- **New Commit Hash**: `a42c81c`
+- **Timestamp (IST)**: `2026-12-25 00:06:23 IST`
+- **Commit Message**: `feat(onboarding): add three illustrated onboarding screens with Get Started flow`
+
+### Progression Summary
+Added lib/widgets/onboarding_illustration.dart with three hand-composed vector illustrations (private counselling chat with lock and shield, mood selector with weekly chart bars, layered wellness resource cards) scaled via FittedBox to avoid overflow on any viewport.
+Added lib/screens/onboarding_screen.dart: a paged onboarding flow with a swipeable PageView, animated tappable page indicators, Skip/Back controls and a functional Next/Get Started button that persists completion and navigates to Home. Android back walks to the previous page or finishes onboarding.
+Added lib/state/launch_state.dart with splashCompleted/onboardingCompleted notifiers and shared_preferences 2.5.6 persistence; main.dart loads the saved flag before launch, app_router.dart routes splash to /onboarding on first launch and / on subsequent launches, with a /onboarding?preview=1&page=N capture mode.
+Set kotlin.incremental=false in android/gradle.properties to avoid Kotlin daemon incremental-cache collisions on Windows with Gradle 9.6 after adding shared_preferences_android.
+Added test/onboarding_test.dart and refreshed test/splash_test.dart and test/widget_test.dart for the new launch flow; captured assets/screenshots/01-onboarding-counselling.png, 02-onboarding-mood.png, 03-onboarding-resources.png and renumbered the four main-tab screenshots to 04-home.png through 07-profile.png.
+Verified with flutter analyze (0 issues), flutter test (6/6), flutter build web --release and flutter build apk --release (53.5 MB).
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-24__23-16-58.log (836 bytes at the time of this change) records the request "Create three onboarding screens explaining anonymous counselling, mood tracking and wellness resources. Add illustrations, page indicators and a functional Get Started button."
+No other session logs were recorded for the onboarding work.
+
+---
+
 ## [77cd398] - 2026-12-24 23:50:40 IST
 
 - **Progression**: `3630d21` --> `77cd398`
