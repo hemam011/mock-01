@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [607a2d1] - 2026-12-24 23:14:39 IST
+
+- **Progression**: `0181ee8` --> `607a2d1`
+- **Old Commit Hash**: `0181ee8`
+- **New Commit Hash**: `607a2d1`
+- **Timestamp (IST)**: `2026-12-24 23:14:39 IST`
+- **Commit Message**: `chore(deps): add navigation, database, state management and chart packages`
+
+### Progression Summary
+Added go_router 18.2.1 (navigation), sqflite 2.4.8 with path/path_provider and sqflite_common_ffi_web 1.3.2 (offline SQLite on Android and web), flutter_riverpod 3.5.0 (state) and fl_chart 1.3.2 (charts).
+Verified compatibility with Dart 3.14.3 / Flutter 3.50.3; hive and isar were ruled out because their latest releases still cap at Dart <3.0.0.
+Generated web/sqlite3.wasm and web/sqflite_sw.js and selected the WASM database factory on web in main.dart; added test/dependencies_test.dart.
+Verified with flutter analyze (0 issues), flutter test (2/2), flutter build web and flutter build apk --release (46.5 MB).
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-24__22-20-38.log (613 bytes) records the request to install Flutter packages for navigation, database, state management and charts, check compatibility and fix dependency errors.
+It follows the earlier CalmCampus scaffold and GitHub push approval in the same session log.
+No other session logs were recorded for the dependency resolution and build verification work.
+
+---
+
 ## [62408ea] - 2026-12-24 22:51:44 IST
 
 - **Progression**: `0bc95d4` --> `62408ea`
