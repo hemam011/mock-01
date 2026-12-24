@@ -3,9 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:calm_campus/main.dart';
+import 'package:calm_campus/state/launch_state.dart';
 import 'package:calm_campus/theme/app_colors.dart';
 
 void main() {
+  setUp(() {
+    splashCompleted.value = false;
+    onboardingCompleted.value = true;
+  });
+
   testWidgets('CalmCampus renders its themed home screen and navigation',
       (tester) async {
     await tester.pumpWidget(const ProviderScope(child: CalmCampusApp()));
