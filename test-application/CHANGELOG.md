@@ -4,6 +4,28 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [f7911b5] - 2026-12-24 23:43:08 IST
+
+- **Progression**: `2699881` --> `f7911b5`
+- **Old Commit Hash**: `2699881`
+- **New Commit Hash**: `f7911b5`
+- **Timestamp (IST)**: `2026-12-24 23:43:08 IST`
+- **Commit Message**: `feat(splash): add branded CalmCampus splash screen, logo and loading animation`
+
+### Progression Summary
+Added lib/widgets/calm_campus_logo.dart with the CalmCampus brand mark: a white squircle with a lavender-to-blue circular bloom, white spa emblem and mint sparkle badge.
+Added lib/screens/splash_screen.dart showing the logo, a two-tone CalmCampus wordmark and the tagline "Your Space. Your Wellbeing." over the lavender/blue gradient with soft bokeh accents, an entrance fade/slide, a breathing halo and a pulsing three-dot loading animation.
+Wired /splash as the go_router initial route; after 2.6 seconds it navigates to the Home tab via context.go('/'), and ?preview=1 holds the screen for design captures. Added test/splash_test.dart and updated test/widget_test.dart for the splash-to-home transition.
+Branded the native Android launch screen in drawable/launch_background.xml, values/colors.xml and values-v31/styles.xml with the lavender palette and launcher icon.
+Captured assets/screenshots/00-splash.png with headless Chrome against flutter build web --release.
+Verified with flutter analyze (0 issues), flutter test (3/3), flutter build web --release and flutter build apk --release (52.5 MB).
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-24__23-16-58.log (613 bytes) records the requests to create a beautiful splash screen with the CalmCampus logo and tagline "Your Space. Your Wellbeing.", add a smooth loading animation and proper navigation, following the modern CalmCampus design request in the same log.
+No other session logs were recorded for the splash implementation and verification work.
+
+---
+
 ## [4e69241] - 2026-12-24 23:32:31 IST
 
 - **Progression**: `5366523` --> `4e69241`

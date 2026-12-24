@@ -9,6 +9,8 @@ void main() {
   testWidgets('CalmCampus renders its themed home screen and navigation',
       (tester) async {
     await tester.pumpWidget(const ProviderScope(child: CalmCampusApp()));
+    // Let the splash screen finish and transition into the main shell.
+    await tester.pump(const Duration(milliseconds: 2800));
     await tester.pumpAndSettle();
 
     expect(find.text('CalmCampus'), findsWidgets);
