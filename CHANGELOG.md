@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [77cd398] - 2026-12-24 23:50:40 IST
+
+- **Progression**: `3630d21` --> `77cd398`
+- **Old Commit Hash**: `3630d21`
+- **New Commit Hash**: `77cd398`
+- **Timestamp (IST)**: `2026-12-24 23:50:40 IST`
+- **Commit Message**: `feat(splash): add smooth loading progress animation and guarded navigation`
+
+### Progression Summary
+Added a duration-synced rounded progress bar (white-to-mint gradient, eased over the 2.6-second launch) beneath the CalmCampus tagline alongside the breathing halo and pulsing dots in lib/screens/splash_screen.dart.
+Hardened navigation: app_router.dart now exposes createAppRouter() with refreshListenable and a redirect so the splash never replays on browser back/forward once completed; CalmCampusApp is stateful and holds one router instance.
+Wrapped SplashScreen in PopScope so an Android back press during launch advances to Home instead of closing the app; _finish() is single-shot and invokes onFinished() before context.go('/').
+Expanded test/splash_test.dart to verify mid-animation progress and back/redirect behavior; refreshed assets/screenshots/00-splash.png.
+Verified with flutter analyze (0 issues), flutter test (4/4), flutter build web --release and flutter build apk --release (52.5 MB).
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-24__23-16-58.log (613 bytes at the time of this change) records the request to add a smooth loading animation and proper navigation after the splash screen request.
+No other session logs were recorded for the animation and navigation work.
+
+---
+
 ## [f7911b5] - 2026-12-24 23:43:08 IST
 
 - **Progression**: `2699881` --> `f7911b5`
