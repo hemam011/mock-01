@@ -7,13 +7,30 @@ import 'screens/insights_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
 
-final GoRouter appRouter = GoRouter(
+/// Tracks whether the launch splash has completed so browser back/forward
+/// navigation never replays it.
+final ValueNotifier<bool> splashCompleted = ValueNotifier<bool>(false);
+
+/// Creates the app router. A fresh instance is used per [CalmCampusApp] so
+/// navigation state never leaks between app runs or widget tests.
+GoRouter createAppRouter() => GoRouter(
   initialLocation: '/splash',
+  refreshListenable: splashCompleted,
+  redirect: (context, state) {
+    final isPreview = state.uri.queryParameters['preview'] == '1';
+    if (state.matchedLocation == '/splash' &&
+        splashCompleted.value &&
+        !isPreview) {
+      return '/';
+    }
+    return null;
+  },
   routes: [
     GoRoute(
       path: '/splash',
       builder: (context, state) => SplashScreen(
         autoAdvance: state.uri.queryParameters['preview'] != '1',
+        onFinished: () => splashCompleted.value = true,
       ),
     ),
     StatefulShellRoute.indexedStack(

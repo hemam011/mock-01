@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
@@ -16,15 +17,22 @@ Future<void> main() async {
   runApp(const ProviderScope(child: CalmCampusApp()));
 }
 
-class CalmCampusApp extends StatelessWidget {
+class CalmCampusApp extends StatefulWidget {
   const CalmCampusApp({super.key});
+
+  @override
+  State<CalmCampusApp> createState() => _CalmCampusAppState();
+}
+
+class _CalmCampusAppState extends State<CalmCampusApp> {
+  late final GoRouter _router = createAppRouter();
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'CalmCampus',
       theme: AppTheme.light,
-      routerConfig: appRouter,
+      routerConfig: _router,
       debugShowCheckedModeBanner: false,
     );
   }
