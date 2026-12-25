@@ -6,16 +6,10 @@ import '../state/calm_state.dart';
 import '../state/session_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
+import 'mood_checkin_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
-
-  static const _moods = <String, (IconData, String)>{
-    'Calm': (Icons.self_improvement_rounded, 'Steady and at ease'),
-    'Focused': (Icons.psychology_alt_rounded, 'Ready to take things on'),
-    'Tired': (Icons.nights_stay_rounded, 'Needing a gentle pause'),
-    'Stressed': (Icons.cloud_rounded, 'Carrying a lot right now'),
-  };
 
   static const _resources = [
     (
@@ -52,6 +46,8 @@ class HomeScreen extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final selectedMood = ref.watch(selectedMoodProvider);
     final appointments = ref.watch(appointmentsProvider);
+    final checkIns = ref.watch(moodCheckInsProvider);
+    final latest = checkIns.isNotEmpty ? checkIns.first : null;
     final session = sessionProfile.value ??
         const SessionProfile(role: SessionRole.anonymous);
 
@@ -66,10 +62,15 @@ class HomeScreen extends ConsumerWidget {
             SectionHeading(
               title: 'Mood check-in',
               subtitle: 'How are you feeling right now? No right answer.',
+              action: TextButton(
+                onPressed: () => context.push('/mood-checkin'),
+                child: const Text('Open'),
+              ),
             ),
             const SizedBox(height: 14),
             AppCard(
               padding: const EdgeInsets.all(16),
+              onTap: () => context.push('/mood-checkin'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -77,30 +78,38 @@ class HomeScreen extends ConsumerWidget {
                     spacing: 10,
                     runSpacing: 10,
                     children: [
-                      for (final entry in _moods.entries)
+                      for (final option in moodOptions)
                         _MoodChip(
-                          label: entry.key,
-                          icon: entry.value.$1,
-                          selected: selectedMood == entry.key,
-                          onTap: () => ref
-                              .read(selectedMoodProvider.notifier)
-                              .select(entry.key),
+                          option: option,
+                          selected: (latest?.mood ?? selectedMood) == option.label,
+                          onTap: () => context.push(
+                            '/mood-checkin?mood=${Uri.encodeComponent(option.label)}',
+                          ),
                         ),
                     ],
                   ),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
-                    child: selectedMood == null
+                    child: latest == null
                         ? Padding(
                             padding: const EdgeInsets.only(top: 14),
-                            child: Text(
-                              'Tap a mood to check in — it stays on this device.',
-                              key: const ValueKey('mood-empty'),
-                              style: textTheme.bodyMedium,
+                            child: Row(
+                              children: [
+                                const Icon(Icons.lock_outline_rounded,
+                                    size: 16, color: AppColors.muted),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Tap a mood to check in privately — saved only on this device.',
+                                    key: const ValueKey('mood-empty'),
+                                    style: textTheme.bodyMedium,
+                                  ),
+                                ),
+                              ],
                             ),
                           )
                         : Container(
-                            key: ValueKey(selectedMood),
+                            key: ValueKey(latest.id),
                             margin: const EdgeInsets.only(top: 14),
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
@@ -110,15 +119,12 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             child: Row(
                               children: [
-                                const Icon(
-                                  Icons.favorite_rounded,
-                                  color: AppColors.mintDeep,
-                                  size: 20,
-                                ),
+                                Text(moodOptionFor(latest.mood).emoji,
+                                    style: const TextStyle(fontSize: 20)),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'Checked in as $selectedMood. ${_moods[selectedMood]!.$2}.',
+                                    'Checked in as ${latest.mood}.${latest.hasJournal ? ' Journal saved privately.' : ''}',
                                     style: textTheme.bodyMedium?.copyWith(
                                       color: AppColors.mintDeep,
                                       fontWeight: FontWeight.w600,
@@ -415,14 +421,12 @@ class _HeroBanner extends StatelessWidget {
 
 class _MoodChip extends StatelessWidget {
   const _MoodChip({
-    required this.label,
-    required this.icon,
+    required this.option,
     required this.selected,
     required this.onTap,
   });
 
-  final String label;
-  final IconData icon;
+  final MoodOption option;
   final bool selected;
   final VoidCallback onTap;
 
@@ -436,29 +440,25 @@ class _MoodChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.lavenderSoft : AppColors.canvas,
+            color: selected ? option.soft : AppColors.canvas,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? AppColors.lavender : AppColors.border,
+              color: selected ? option.color : AppColors.border,
               width: selected ? 1.4 : 0.8,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                size: 19,
-                color: selected ? AppColors.lavenderDeep : AppColors.blueAccent,
-              ),
+              Text(option.emoji, style: const TextStyle(fontSize: 16)),
               const SizedBox(width: 7),
               Text(
-                label,
+                option.label,
                 style: textTheme.titleMedium?.copyWith(
                   fontSize: 13.5,
-                  color: selected ? AppColors.lavenderDeep : AppColors.ink,
+                  color: selected ? option.color : AppColors.ink,
                 ),
               ),
             ],
