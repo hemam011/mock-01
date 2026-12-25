@@ -7,6 +7,7 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'app_router.dart';
 import 'state/launch_state.dart';
+import 'state/session_state.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -16,6 +17,7 @@ Future<void> main() async {
     databaseFactory = databaseFactoryFfiWeb;
   }
   await loadOnboardingCompleted();
+  await loadSession();
   runApp(const ProviderScope(child: CalmCampusApp()));
 }
 

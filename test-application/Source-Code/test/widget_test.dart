@@ -4,12 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:calm_campus/main.dart';
 import 'package:calm_campus/state/launch_state.dart';
+import 'package:calm_campus/state/session_state.dart';
 import 'package:calm_campus/theme/app_colors.dart';
 
 void main() {
   setUp(() {
     splashCompleted.value = false;
     onboardingCompleted.value = true;
+    sessionProfile.value = const SessionProfile(role: SessionRole.anonymous);
   });
 
   testWidgets('CalmCampus renders its themed home screen and navigation',
@@ -40,6 +42,6 @@ void main() {
 
     await tester.tap(find.byType(NavigationDestination).at(3));
     await tester.pumpAndSettle();
-    expect(find.text('Your quiet corner of campus'), findsOneWidget);
+    expect(find.text('Anonymous explorer'), findsOneWidget);
   });
 }

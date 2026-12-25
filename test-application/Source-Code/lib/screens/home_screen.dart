@@ -40,7 +40,7 @@ class HomeScreen extends ConsumerWidget {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 1.32,
+              childAspectRatio: 1.22,
               children: [
                 _QuickAction(
                   icon: Icons.air_rounded,

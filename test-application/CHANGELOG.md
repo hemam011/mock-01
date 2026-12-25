@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [380a109] - 2026-12-25 12:50:58 IST
+
+- **Progression**: `4596151` --> `380a109`
+- **Old Commit Hash**: `4596151`
+- **New Commit Hash**: `380a109`
+- **Timestamp (IST)**: `2026-12-25 12:50:58 IST`
+- **Commit Message**: `feat(auth): add anonymous-first welcome screen with optional student and counsellor login`
+
+### Progression Summary
+Added lib/screens/welcome_screen.dart with "Continue anonymously" as the primary action and two optional secondary paths (Student login, separate Counsellor login), clearly stating that no personal details are required and basic features stay open.
+Added lib/screens/login_screen.dart with distinct student and counsellor forms: student sign-in accepts an optional display name, counsellor sign-in requires a campus email plus an access code, and the student form offers an anonymous fallback.
+Added lib/state/session_state.dart (anonymous/student/counsellor roles persisted locally; anonymous sessions store no personal identifiers) and wired routing in app_router.dart/main.dart so first launch flows splash -> onboarding -> welcome, while saved anonymous/student/counsellor sessions go straight to the app. Your space (profile) now shows the active session and, for anonymous users, optional login entry points.
+Updated onboarding/splash/widget tests for the new flow and added test/welcome_test.dart covering anonymous access to all basic tabs, optional student login, separate counsellor login, and sign-out. Captured assets/screenshots/08-welcome.png.
+Verified with flutter analyze (0 issues), flutter test (10/10) and flutter build web --release.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-25__12-34-00.log (716 bytes at the time of this change) records the request to create a welcome screen with "Continue anonymously" as the main option, optional student login and separate counsellor login, and to keep basic features usable without mandatory personal identification.
+No other session logs were recorded for this welcome-screen change.
+
+---
+
 ## [a42c81c] - 2026-12-25 00:06:23 IST
 
 - **Progression**: `a84df4b` --> `a42c81c`

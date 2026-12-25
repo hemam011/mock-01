@@ -76,7 +76,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() => _completing = true);
     await widget.onComplete?.call();
     if (mounted) {
-      context.go('/');
+      context.go('/welcome');
     }
   }
 
