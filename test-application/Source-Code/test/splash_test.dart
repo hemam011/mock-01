@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SplashScreen), findsNothing);
-    expect(find.text('Quick calm'), findsOneWidget);
+    expect(find.text('Mood check-in'), findsOneWidget);
     expect(splashCompleted.value, isTrue);
   });
 
@@ -64,12 +64,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SplashScreen), findsNothing);
-    expect(find.text('Quick calm'), findsOneWidget);
+    expect(find.text('Mood check-in'), findsOneWidget);
     expect(splashCompleted.value, isTrue);
 
     GoRouter.of(tester.element(find.byType(NavigationBar))).go('/splash');
     await tester.pumpAndSettle();
     expect(find.byType(SplashScreen), findsNothing);
-    expect(find.text('Quick calm'), findsOneWidget);
+    expect(find.text('Mood check-in'), findsOneWidget);
   });
 }

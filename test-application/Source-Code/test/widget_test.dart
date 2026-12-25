@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,9 +21,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2800));
     await tester.pumpAndSettle();
 
-    expect(find.text('CalmCampus'), findsWidgets);
-    expect(find.text('Quick calm'), findsOneWidget);
-    expect(find.text('Today’s gentle plan'), findsOneWidget);
+    expect(find.text('Welcome, friend'), findsOneWidget);
+    expect(find.text('Mood check-in'), findsOneWidget);
+    expect(find.text('Your appointments'), findsOneWidget);
     expect(find.byIcon(Icons.spa_rounded), findsWidgets);
     expect(find.byType(NavigationBar), findsOneWidget);
 
