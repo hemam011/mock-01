@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [e49bcc4] - 2026-12-25 14:48:40 IST
+
+- **Progression**: `38d9ef4` --> `e49bcc4`
+- **Old Commit Hash**: `38d9ef4`
+- **New Commit Hash**: `e49bcc4`
+- **Timestamp (IST)**: `2026-12-25 14:48:40 IST`
+- **Commit Message**: `feat(mood): add weekly/monthly mood history charts`
+
+### Progression Summary
+Added a Mood history page (`lib/screens/mood_history_screen.dart`) that visualizes saved check-ins with a toggle for Weekly (last 7 days, per-day average) and Monthly (last 30 days, per-week average) charts using `fl_chart`.
+The page lists previously saved check-ins for the selected period (mood, date/time, and optional journal note) with a clear "Private" marker, and shows an on-screen note that no name/email/personal identification is stored or required. It reads only the existing local, on-device check-in data (`SharedPreferences`) and adds no identity collection.
+Wired navigation: `/mood-history` route added, Home "History" action opens it, and Insights links to mood history. Added `test/mood_history_test.dart` covering weekly/monthly views and saved check-ins without identification.
+Verified with `flutter analyze` (0 issues), `flutter test` (15/15 passed), and `flutter build web --release`; captured `assets/screenshots/10-mood-history.png`.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-25__13-06-14.log (1212 bytes at the time of this change) records the request to create a mood history page showing weekly and monthly mood charts and display previously saved check-ins without requiring personal identification.
+
+---
+
 ## [9610311] - 2026-12-25 13:44:41 IST
 
 - **Progression**: 7b397b6 --> 9610311
