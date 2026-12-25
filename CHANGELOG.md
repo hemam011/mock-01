@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [ff3f675] - 2026-12-25 15:45:03 IST
+
+- **Progression**: `35d2908` --> `aceec56` --> `ff3f675`
+- **Old Commit Hash**: `aceec56`
+- **New Commit Hash**: `ff3f675`
+- **Timestamp (IST)**: `2026-12-25 15:45:03 IST`
+- **Commit Message**: `feat(counsellor): add secure counsellor dashboard with minimal anonymous request data`
+
+### Progression Summary
+Added an authorised counsellor dashboard (`lib/screens/counsellor_dashboard_screen.dart`, route `/counsellor`) showing pending anonymous counselling requests and upcoming confirmed appointments with counts and student cancellation/reschedule flags.
+Introduced a strict whitelist projection (`lib/data/counsellor_view.dart`) that excludes wellness records, names, emails, student IDs, journals and mood data; only private booking IDs, support type, time and channel are visible.
+Hardened counsellor access with locally verified access codes (never persisted), a route guard and `CounsellorGuard` widget (`lib/widgets/counsellor_guard.dart`); counsellor sign-in now opens the workspace and the profile tab exposes a workspace link. Added `test/counsellor_dashboard_test.dart`; verified with `flutter analyze` (0 issues), `flutter test` (28/28 passed), `flutter build web --release`, and captured `assets/screenshots/15-counsellor-dashboard.png`.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-25__15-08-36.log (2141 bytes), line 2 records the request to create a secure counsellor dashboard showing anonymous counselling requests and upcoming appointments, displaying only the information authorised counsellors need.
+Later lines also contain subsequent requests that are not part of this commit.
+
+---
+
 ## [35d2908] - 2026-12-25 15:30:57 IST
 
 - **Progression**: `f0517c1` --> `2ec95d7` --> `35d2908`
