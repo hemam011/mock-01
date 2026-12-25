@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [35d2908] - 2026-12-25 15:30:57 IST
+
+- **Progression**: `f0517c1` --> `2ec95d7` --> `35d2908`
+- **Old Commit Hash**: `2ec95d7`
+- **New Commit Hash**: `35d2908`
+- **Timestamp (IST)**: `2026-12-25 15:30:57 IST`
+- **Commit Message**: `feat(resources): add anonymous mental wellness article library`
+
+### Progression Summary
+Added a mental wellness resource library (`lib/screens/resources_screen.dart`, route `/resources`) covering Stress, Exam anxiety, Relationships and Self-care with eight full articles, category filters, search, and quick links to breathing, mood check-in and counselling.
+Added an article reader (`lib/screens/article_screen.dart`, route `/resources/article/:id`) with sections and a "Try this today" checklist; no login, session, or personal identification is required to browse or read (`lib/data/wellness_resources.dart`).
+Linked the dashboard "Wellness library" tile and "Browse all" action. Added `test/resources_test.dart`; verified with `flutter analyze` (0 issues), `flutter test` (24/24 passed), `flutter build web --release`, and captured `assets/screenshots/13-wellness-library.png` and `14-article-reader.png`.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-25__15-08-36.log (2139 bytes) records the request to create a mental wellness resource library covering stress, exam anxiety, relationships and self-care, and to let students read articles and explore resources without logging in.
+The first line matches this commit; subsequent lines also contain later requests that are not part of this commit.
+
+---
+
 ## [f0517c1] - 2026-12-25 15:23:01 IST
 
 - **Progression**: `a739f0e` --> `d97fc9e` --> `f0517c1`
