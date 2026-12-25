@@ -1,10 +1,11 @@
-﻿import 'package:go_router/go_router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/appointments_screen.dart';
 import 'screens/article_screen.dart';
 import 'screens/booking_screen.dart';
 import 'screens/breathe_screen.dart';
+import 'screens/counsellor_dashboard_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/insights_screen.dart';
 import 'screens/login_screen.dart';
@@ -18,6 +19,7 @@ import 'data/wellness_resources.dart';
 import 'screens/welcome_screen.dart';
 import 'state/launch_state.dart';
 import 'state/session_state.dart';
+import 'widgets/counsellor_guard.dart';
 
 /// First destination after the launch animation, based on the saved state.
 /// Nothing about identity is required: an anonymous session unlocks the app.
@@ -47,11 +49,17 @@ GoRouter createAppRouter() => GoRouter(
     if (location == '/onboarding' && onboardingCompleted.value) {
       return launchDestination();
     }
-    if ((location == '/welcome' ||
-            location == '/login/student' ||
-            location == '/login/counsellor') &&
+    if ((location == '/welcome' || location == '/login/student') &&
         sessionProfile.value != null) {
       return '/';
+    }
+    if (location == '/login/counsellor' &&
+        sessionProfile.value?.isCounsellor == true) {
+      return '/counsellor';
+    }
+    if (location.startsWith('/counsellor') &&
+        !(sessionProfile.value?.isCounsellor ?? false)) {
+      return '/login/counsellor';
     }
     return null;
   },
@@ -69,7 +77,8 @@ GoRouter createAppRouter() => GoRouter(
     GoRoute(
       path: '/onboarding',
       builder: (context, state) => OnboardingScreen(
-        initialPage: int.tryParse(state.uri.queryParameters['page'] ?? '0') ?? 0,
+        initialPage:
+            int.tryParse(state.uri.queryParameters['page'] ?? '0') ?? 0,
         onComplete: completeOnboarding,
       ),
     ),
@@ -79,8 +88,7 @@ GoRouter createAppRouter() => GoRouter(
     ),
     GoRoute(
       path: '/login/student',
-      builder: (context, state) =>
-          const LoginScreen(role: SessionRole.student),
+      builder: (context, state) => const LoginScreen(role: SessionRole.student),
     ),
     GoRoute(
       path: '/login/counsellor',
@@ -88,10 +96,18 @@ GoRouter createAppRouter() => GoRouter(
           const LoginScreen(role: SessionRole.counsellor),
     ),
     GoRoute(
-      path: '/mood-checkin',
-      builder: (context, state) => MoodCheckInScreen(
-        initialMood: state.uri.queryParameters['mood'],
+      path: '/counsellor',
+      builder: (context, state) => CounsellorGuard(
+        preview: state.uri.queryParameters['preview'] == '1',
+        child: CounsellorDashboardScreen(
+          preview: state.uri.queryParameters['preview'] == '1',
+        ),
       ),
+    ),
+    GoRoute(
+      path: '/mood-checkin',
+      builder: (context, state) =>
+          MoodCheckInScreen(initialMood: state.uri.queryParameters['mood']),
     ),
     GoRoute(
       path: '/mood-history',
@@ -140,10 +156,7 @@ GoRouter createAppRouter() => GoRouter(
       branches: [
         StatefulShellBranch(
           routes: [
-            GoRoute(
-              path: '/',
-              builder: (context, state) => const HomeScreen(),
-            ),
+            GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
           ],
         ),
         StatefulShellBranch(
@@ -216,5 +229,3 @@ class AppShell extends StatelessWidget {
     );
   }
 }
-
-

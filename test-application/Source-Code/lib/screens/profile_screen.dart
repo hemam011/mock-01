@@ -19,7 +19,8 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
     final reminders = ref.watch(remindersEnabledProvider);
-    final session = sessionProfile.value ??
+    final session =
+        sessionProfile.value ??
         const SessionProfile(role: SessionRole.anonymous);
     final sessionIcon = switch (session.role) {
       SessionRole.anonymous => Icons.visibility_off_rounded,
@@ -58,15 +59,11 @@ class ProfileScreen extends ConsumerWidget {
                       color: session.isCounsellor
                           ? AppColors.mintDeep
                           : session.role == SessionRole.student
-                              ? AppColors.blueAccent
-                              : AppColors.lavenderDeep,
+                          ? AppColors.blueAccent
+                          : AppColors.lavenderDeep,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Icon(
-                      sessionIcon,
-                      size: 28,
-                      color: AppColors.white,
-                    ),
+                    child: Icon(sessionIcon, size: 28, color: AppColors.white),
                   ),
                   const SizedBox(width: 15),
                   Expanded(
@@ -79,10 +76,7 @@ class ProfileScreen extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          session.subtitle,
-                          style: textTheme.bodyMedium,
-                        ),
+                        Text(session.subtitle, style: textTheme.bodyMedium),
                       ],
                     ),
                   ),
@@ -101,8 +95,8 @@ class ProfileScreen extends ConsumerWidget {
                   color: session.isCounsellor
                       ? AppColors.mintSoft
                       : session.role == SessionRole.student
-                          ? AppColors.blueSoft
-                          : AppColors.lavenderSoft,
+                      ? AppColors.blueSoft
+                      : AppColors.lavenderSoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -111,12 +105,23 @@ class ProfileScreen extends ConsumerWidget {
                     color: session.isCounsellor
                         ? AppColors.mintDeep
                         : session.role == SessionRole.student
-                            ? AppColors.blueAccent
-                            : AppColors.lavenderDeep,
+                        ? AppColors.blueAccent
+                        : AppColors.lavenderDeep,
                   ),
                 ),
               ),
             ),
+            if (session.isCounsellor) ...[
+              const SizedBox(height: 16),
+              _AccessRow(
+                icon: Icons.volunteer_activism_rounded,
+                background: AppColors.mintSoft,
+                foreground: AppColors.mintDeep,
+                title: 'Counsellor workspace',
+                subtitle: 'Anonymous requests and upcoming sessions',
+                onTap: () => context.go('/counsellor'),
+              ),
+            ],
             const SizedBox(height: 24),
             SectionHeading(
               title: 'Access & privacy',
@@ -145,7 +150,10 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ] else ...[
               AppCard(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Column(
                   children: [
                     Material(
@@ -169,9 +177,7 @@ class ProfileScreen extends ConsumerWidget {
                           style: textTheme.titleMedium,
                         ),
                         subtitle: Text(
-                          'Switch to a separate ${
-                            session.isCounsellor ? 'student' : 'counsellor'
-                          } session',
+                          'Switch to a separate ${session.isCounsellor ? 'student' : 'counsellor'} session',
                           style: textTheme.bodyMedium,
                         ),
                         trailing: const Icon(Icons.chevron_right_rounded),
@@ -228,7 +234,10 @@ class ProfileScreen extends ConsumerWidget {
                         iconSize: 21,
                         radius: 14,
                       ),
-                      title: Text('Gentle reminders', style: textTheme.titleMedium),
+                      title: Text(
+                        'Gentle reminders',
+                        style: textTheme.titleMedium,
+                      ),
                       subtitle: Text(
                         'A nudge to pause between lectures',
                         style: textTheme.bodyMedium,
@@ -252,7 +261,10 @@ class ProfileScreen extends ConsumerWidget {
                         iconSize: 21,
                         radius: 14,
                       ),
-                      title: Text('Lavender & mint', style: textTheme.titleMedium),
+                      title: Text(
+                        'Lavender & mint',
+                        style: textTheme.titleMedium,
+                      ),
                       subtitle: Text(
                         'Current design theme',
                         style: textTheme.bodyMedium,

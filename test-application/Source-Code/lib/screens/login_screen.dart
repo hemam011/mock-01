@@ -9,10 +9,10 @@ import '../widgets/app_card.dart';
 /// campus counsellors. Neither is required to explore CalmCampus.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.role})
-      : assert(
-          role == SessionRole.student || role == SessionRole.counsellor,
-          'LoginScreen is for student and counsellor roles only',
-        );
+    : assert(
+        role == SessionRole.student || role == SessionRole.counsellor,
+        'LoginScreen is for student and counsellor roles only',
+      );
 
   final SessionRole role;
 
@@ -52,14 +52,24 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       if (_isCounsellor) {
-        await startCounsellorSession(email: _emailController.text);
+        if (!verifyCounsellorAccessCode(_secondController.text)) {
+          setState(() {
+            _error = 'Invalid counsellor access code.';
+            _submitting = false;
+          });
+          return;
+        }
+        await startCounsellorSession(
+          email: _emailController.text,
+          accessCode: _secondController.text,
+        );
       } else {
         await startStudentSession(
           email: _emailController.text,
           displayName: _secondController.text,
         );
       }
-      if (mounted) context.go('/');
+      if (mounted) context.go(_isCounsellor ? '/counsellor' : '/');
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -214,15 +224,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 8),
                         TextFormField(
                           key: Key(
-                            _isCounsellor
-                                ? 'counsellor-code'
-                                : 'student-name',
+                            _isCounsellor ? 'counsellor-code' : 'student-name',
                           ),
                           controller: _secondController,
                           obscureText: _isCounsellor,
                           textInputAction: TextInputAction.done,
-                          validator:
-                              _isCounsellor ? _validateAccessCode : null,
+                          validator: _isCounsellor ? _validateAccessCode : null,
                           onFieldSubmitted: (_) => _submit(),
                           decoration: InputDecoration(
                             hintText: _isCounsellor

@@ -10,11 +10,7 @@ enum SessionRole { anonymous, student, counsellor }
 
 /// Local session identity. Anonymous sessions carry no personal details.
 class SessionProfile {
-  const SessionProfile({
-    required this.role,
-    this.displayName,
-    this.email,
-  });
+  const SessionProfile({required this.role, this.displayName, this.email});
 
   final SessionRole role;
   final String? displayName;
@@ -24,22 +20,22 @@ class SessionProfile {
   bool get isCounsellor => role == SessionRole.counsellor;
 
   String get title => switch (role) {
-        SessionRole.anonymous => 'Anonymous explorer',
-        SessionRole.student => displayName?.trim().isNotEmpty == true
-            ? displayName!.trim()
-            : 'Student',
-        SessionRole.counsellor => 'Campus counsellor',
-      };
+    SessionRole.anonymous => 'Anonymous explorer',
+    SessionRole.student =>
+      displayName?.trim().isNotEmpty == true ? displayName!.trim() : 'Student',
+    SessionRole.counsellor => 'Campus counsellor',
+  };
 
   String get subtitle => switch (role) {
-        SessionRole.anonymous =>
-          'No name, no email, no sign-in. All basic features are open.',
-        SessionRole.student =>
-          email != null ? 'Student account · $email' : 'Signed in as a student',
-        SessionRole.counsellor => email != null
-            ? 'Verified counsellor · $email'
-            : 'Verified counsellor session',
-      };
+    SessionRole.anonymous =>
+      'No name, no email, no sign-in. All basic features are open.',
+    SessionRole.student =>
+      email != null ? 'Student account · $email' : 'Signed in as a student',
+    SessionRole.counsellor =>
+      email != null
+          ? 'Verified counsellor · $email'
+          : 'Verified counsellor session',
+  };
 }
 
 /// Null until the visitor chooses how to enter. No identification is required
@@ -48,17 +44,17 @@ final ValueNotifier<SessionProfile?> sessionProfile =
     ValueNotifier<SessionProfile?>(null);
 
 SessionRole? _roleFromString(String? value) => switch (value) {
-      'anonymous' => SessionRole.anonymous,
-      'student' => SessionRole.student,
-      'counsellor' => SessionRole.counsellor,
-      _ => null,
-    };
+  'anonymous' => SessionRole.anonymous,
+  'student' => SessionRole.student,
+  'counsellor' => SessionRole.counsellor,
+  _ => null,
+};
 
 String _roleToString(SessionRole role) => switch (role) {
-      SessionRole.anonymous => 'anonymous',
-      SessionRole.student => 'student',
-      SessionRole.counsellor => 'counsellor',
-    };
+  SessionRole.anonymous => 'anonymous',
+  SessionRole.student => 'student',
+  SessionRole.counsellor => 'counsellor',
+};
 
 Future<void> loadSession() async {
   final prefs = await SharedPreferences.getInstance();
@@ -70,7 +66,9 @@ Future<void> loadSession() async {
           displayName: role == SessionRole.anonymous
               ? null
               : prefs.getString(_nameKey),
-          email: role == SessionRole.anonymous ? null : prefs.getString(_emailKey),
+          email: role == SessionRole.anonymous
+              ? null
+              : prefs.getString(_emailKey),
         );
 }
 
@@ -101,19 +99,35 @@ Future<void> startAnonymousSession() =>
 Future<void> startStudentSession({
   required String email,
   String? displayName,
-}) =>
-    _saveSession(SessionProfile(
-      role: SessionRole.student,
-      displayName: displayName?.trim(),
-      email: email.trim(),
-    ));
+}) => _saveSession(
+  SessionProfile(
+    role: SessionRole.student,
+    displayName: displayName?.trim(),
+    email: email.trim(),
+  ),
+);
+
+/// Demo access codes for authorised campus counsellors. Verified locally at
+/// sign-in and never persisted — only the role and email are saved.
+const Set<String> counsellorAccessCodes = {'CAMP1234', 'CC-STAFF-2026'};
+
+bool verifyCounsellorAccessCode(String? code) =>
+    counsellorAccessCodes.contains(code?.trim().toUpperCase());
+
+bool get isAuthorisedCounsellor => sessionProfile.value?.isCounsellor ?? false;
 
 /// Counsellor access codes are verified locally and never persisted.
-Future<void> startCounsellorSession({required String email}) =>
-    _saveSession(SessionProfile(
-      role: SessionRole.counsellor,
-      email: email.trim(),
-    ));
+Future<void> startCounsellorSession({
+  required String email,
+  required String accessCode,
+}) async {
+  if (!verifyCounsellorAccessCode(accessCode)) {
+    throw StateError('Invalid counsellor access code');
+  }
+  await _saveSession(
+    SessionProfile(role: SessionRole.counsellor, email: email.trim()),
+  );
+}
 
 Future<void> clearSession() async {
   sessionProfile.value = null;
