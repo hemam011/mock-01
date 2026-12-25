@@ -36,10 +36,17 @@ void main() {
     expect(find.text('Mood insights'), findsOneWidget);
     expect(find.text('Quiet campus spaces'), findsOneWidget);
 
-    // Mood check-in updates state and offers navigation.
-    await tester.tap(find.text('Calm'));
+    // Mood check-in opens the mood check-in page and saves privately.
+    await tester.tap(find.text('Happy'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Checked in as Calm'), findsOneWidget);
+    expect(find.text('Choose a mood'), findsOneWidget);
+    expect(find.text('Journal (optional)'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('mood-journal')), 'Feeling good today');
+    await tester.tap(find.byKey(const Key('save-checkin')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Checked in as Happy'), findsOneWidget);
+    expect(find.textContaining('Journal saved privately'), findsOneWidget);
+
     await tester.tap(find.text('See insights'));
     await tester.pumpAndSettle();
     expect(find.text('Weekly calm minutes'), findsOneWidget);
@@ -48,17 +55,14 @@ void main() {
   testWidgets('resource and booking navigation buttons work', (tester) async {
     await pumpDashboard(tester);
 
-    // Resource -> Breathe
     await tester.ensureVisible(find.text('Guided breathing'));
     await tester.tap(find.text('Guided breathing'));
     await tester.pumpAndSettle();
     expect(find.text('Breathe in gently'), findsOneWidget);
 
-    // Back home via nav
     await tester.tap(find.byType(NavigationDestination).at(0));
     await tester.pumpAndSettle();
 
-    // Resource -> Insights
     await tester.ensureVisible(find.text('Mood insights'));
     await tester.tap(find.text('Mood insights'));
     await tester.pumpAndSettle();
@@ -67,7 +71,6 @@ void main() {
     await tester.tap(find.byType(NavigationDestination).at(0));
     await tester.pumpAndSettle();
 
-    // Resource -> Your space
     await tester.ensureVisible(find.text('Quiet campus spaces'));
     await tester.tap(find.text('Quiet campus spaces'));
     await tester.pumpAndSettle();
@@ -84,7 +87,6 @@ void main() {
     expect(find.text('Anonymous by default — no personal identification required.'),
         findsOneWidget);
 
-    // Pick a slot and confirm (defaults to anonymous counselling/private chat).
     await tester.tap(find.byKey(const Key('booking-slot-1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('booking-confirm')));

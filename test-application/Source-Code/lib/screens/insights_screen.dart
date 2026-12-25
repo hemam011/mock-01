@@ -1,10 +1,11 @@
-import 'package:fl_chart/fl_chart.dart';
+﻿import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/calm_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
+import 'mood_checkin_screen.dart';
 
 class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
@@ -15,7 +16,11 @@ class InsightsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
-    final mood = ref.watch(selectedMoodProvider) ?? 'not checked in yet';
+    final checkIns = ref.watch(moodCheckInsProvider);
+    final mood = checkIns.isNotEmpty
+        ? checkIns.first.mood
+        : (ref.watch(selectedMoodProvider) ?? 'not checked in yet');
+    final latest = checkIns.isNotEmpty ? checkIns.first : null;
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -66,7 +71,7 @@ class InsightsScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const IconBadge(
-                          icon: Icons.eco_rounded,
+                          icon: Icons.favorite_rounded,
                           background: AppColors.white,
                           foreground: AppColors.mintDeep,
                           size: 38,
@@ -74,9 +79,9 @@ class InsightsScreen extends ConsumerWidget {
                           radius: 12,
                         ),
                         const SizedBox(height: 14),
-                        Text('7 days', style: textTheme.titleLarge),
+                        Text('${checkIns.length}', style: textTheme.titleLarge),
                         const SizedBox(height: 2),
-                        Text('Mindful streak', style: textTheme.bodyMedium),
+                        Text('Private check-ins', style: textTheme.bodyMedium),
                       ],
                     ),
                   ),
@@ -86,7 +91,7 @@ class InsightsScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             SectionHeading(
               title: 'Weekly calm minutes',
-              subtitle: 'Design preview · sample data',
+              subtitle: 'Design preview – sample data',
             ),
             const SizedBox(height: 14),
             AppCard(
@@ -164,8 +169,10 @@ class InsightsScreen extends ConsumerWidget {
               borderColor: AppColors.lavender.withValues(alpha: 0.35),
               child: Row(
                 children: [
-                  const IconBadge(
-                    icon: Icons.mood_rounded,
+                  IconBadge(
+                    icon: latest == null
+                        ? Icons.mood_rounded
+                        : moodOptionFor(latest.mood).icon,
                     background: AppColors.white,
                     foreground: AppColors.lavenderDeep,
                     size: 44,
@@ -180,7 +187,9 @@ class InsightsScreen extends ConsumerWidget {
                         Text('Latest check-in', style: textTheme.titleMedium),
                         const SizedBox(height: 3),
                         Text(
-                          'You selected: $mood',
+                          latest == null
+                              ? 'You selected: $mood'
+                              : 'You selected: ${latest.mood}${latest.hasJournal ? ' (journal saved privately)' : ''}',
                           style: textTheme.bodyMedium,
                         ),
                       ],

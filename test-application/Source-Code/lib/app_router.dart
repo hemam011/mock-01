@@ -1,10 +1,11 @@
-import 'package:go_router/go_router.dart';
+﻿import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/breathe_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/insights_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/mood_checkin_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
@@ -79,6 +80,12 @@ GoRouter createAppRouter() => GoRouter(
       path: '/login/counsellor',
       builder: (context, state) =>
           const LoginScreen(role: SessionRole.counsellor),
+    ),
+    GoRoute(
+      path: '/mood-checkin',
+      builder: (context, state) => MoodCheckInScreen(
+        initialMood: state.uri.queryParameters['mood'],
+      ),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
