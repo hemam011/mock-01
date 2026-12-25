@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/appointments_screen.dart';
+import 'screens/article_screen.dart';
 import 'screens/booking_screen.dart';
 import 'screens/breathe_screen.dart';
 import 'screens/home_screen.dart';
@@ -11,7 +12,9 @@ import 'screens/mood_checkin_screen.dart';
 import 'screens/mood_history_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/resources_screen.dart';
 import 'screens/splash_screen.dart';
+import 'data/wellness_resources.dart';
 import 'screens/welcome_screen.dart';
 import 'state/launch_state.dart';
 import 'state/session_state.dart';
@@ -101,6 +104,35 @@ GoRouter createAppRouter() => GoRouter(
     GoRoute(
       path: '/appointments',
       builder: (context, state) => const AppointmentsScreen(),
+    ),
+    GoRoute(
+      path: '/resources',
+      builder: (context, state) => const ResourcesScreen(),
+    ),
+    GoRoute(
+      path: '/resources/article/:id',
+      builder: (context, state) {
+        final id = state.pathParameters['id'] ?? '';
+        final article = articleById(id);
+        if (article == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Article not found')),
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('We could not find that article.'),
+                  TextButton(
+                    onPressed: () => context.go('/resources'),
+                    child: const Text('Back to library'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        return ArticleScreen(article: article);
+      },
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>

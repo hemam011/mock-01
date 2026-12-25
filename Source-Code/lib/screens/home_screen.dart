@@ -39,6 +39,15 @@ class HomeScreen extends ConsumerWidget {
       route: '/profile',
       cta: 'Explore',
     ),
+    (
+      title: 'Wellness library',
+      subtitle: 'Articles for stress, exams & more',
+      icon: Icons.library_books_rounded,
+      bg: AppColors.blueSoft,
+      fg: AppColors.blueAccent,
+      route: '/resources',
+      cta: 'Read',
+    ),
   ];
 
   @override
@@ -214,6 +223,11 @@ class HomeScreen extends ConsumerWidget {
             SectionHeading(
               title: 'Wellness resources',
               subtitle: 'Small tools you can use anytime',
+              action: TextButton(
+                key: const Key('resources-browse-all'),
+                onPressed: () => context.push('/resources'),
+                child: const Text('Browse all'),
+              ),
             ),
             const SizedBox(height: 14),
             for (var i = 0; i < _resources.length; i++) ...[
