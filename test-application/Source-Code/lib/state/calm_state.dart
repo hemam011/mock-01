@@ -52,6 +52,8 @@ class RemindersEnabledNotifier extends Notifier<bool> {
 
 enum AppointmentType { counselling, wellness }
 
+enum AppointmentStatus { pending, confirmed, completed }
+
 class Appointment {
   const Appointment({
     required this.id,
@@ -65,6 +67,10 @@ class Appointment {
     this.counsellorType,
     this.scheduledAt,
     this.timeSlot,
+    this.status = AppointmentStatus.pending,
+    this.cancelRequested = false,
+    this.rescheduleRequested = false,
+    this.requestedWhenLabel,
   });
 
   final String id;
@@ -79,6 +85,39 @@ class Appointment {
   final String? counsellorType;
   final DateTime? scheduledAt;
   final String? timeSlot;
+  final AppointmentStatus status;
+  final bool cancelRequested;
+  final bool rescheduleRequested;
+  final String? requestedWhenLabel;
+
+  bool get hasPendingRequest => cancelRequested || rescheduleRequested;
+
+  Appointment copyWith({
+    bool? cancelRequested,
+    bool? rescheduleRequested,
+    String? requestedWhenLabel,
+    bool clearRequestedWhenLabel = false,
+  }) {
+    return Appointment(
+      id: id,
+      type: type,
+      title: title,
+      subtitle: subtitle,
+      whenLabel: whenLabel,
+      channel: channel,
+      anonymous: anonymous,
+      bookingId: bookingId,
+      counsellorType: counsellorType,
+      scheduledAt: scheduledAt,
+      timeSlot: timeSlot,
+      status: status,
+      cancelRequested: cancelRequested ?? this.cancelRequested,
+      rescheduleRequested: rescheduleRequested ?? this.rescheduleRequested,
+      requestedWhenLabel: clearRequestedWhenLabel
+          ? null
+          : (requestedWhenLabel ?? this.requestedWhenLabel),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -92,6 +131,10 @@ class Appointment {
         'counsellorType': counsellorType,
         'scheduledAt': scheduledAt?.toIso8601String(),
         'timeSlot': timeSlot,
+        'status': status.name,
+        'cancelRequested': cancelRequested,
+        'rescheduleRequested': rescheduleRequested,
+        'requestedWhenLabel': requestedWhenLabel,
       };
 
   static Appointment? fromJson(dynamic value) {
@@ -107,6 +150,8 @@ class Appointment {
     }
     final typeName = map['type'];
     final type = AppointmentType.values.where((e) => e.name == typeName).cast<AppointmentType?>().firstWhere((_) => true, orElse: () => null) ?? AppointmentType.counselling;
+    final statusName = map['status'];
+    final status = AppointmentStatus.values.where((e) => e.name == statusName).cast<AppointmentStatus?>().firstWhere((_) => true, orElse: () => null) ?? AppointmentStatus.pending;
     final scheduledAt = map['scheduledAt'] is String ? DateTime.tryParse(map['scheduledAt'] as String) : null;
     return Appointment(
       id: id,
@@ -120,6 +165,10 @@ class Appointment {
       counsellorType: map['counsellorType'] is String ? map['counsellorType'] as String : null,
       scheduledAt: scheduledAt,
       timeSlot: map['timeSlot'] is String ? map['timeSlot'] as String : null,
+      status: status,
+      cancelRequested: map['cancelRequested'] == true,
+      rescheduleRequested: map['rescheduleRequested'] == true,
+      requestedWhenLabel: map['requestedWhenLabel'] is String ? map['requestedWhenLabel'] as String : null,
     );
   }
 }
@@ -143,15 +192,30 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
           bookingId: 'CC-DEMO-0001',
           counsellorType: 'General counsellor',
           timeSlot: '4:30 PM',
+          status: AppointmentStatus.confirmed,
         ),
         Appointment(
           id: 'seed-2',
           type: AppointmentType.wellness,
           title: 'Wellness check-in',
           subtitle: 'Breathing and grounding',
-          whenLabel: 'Tomorrow, 10:00 AM',
+          whenLabel: 'Yesterday, 9:00 AM',
           channel: 'Quiet room B',
           anonymous: true,
+          status: AppointmentStatus.completed,
+        ),
+        Appointment(
+          id: 'seed-3',
+          type: AppointmentType.counselling,
+          title: 'Anonymous counselling',
+          subtitle: 'Academic counsellor',
+          whenLabel: 'Tomorrow, 11:30 AM',
+          channel: 'Private chat',
+          anonymous: true,
+          bookingId: 'CC-DEMO-0002',
+          counsellorType: 'Academic counsellor',
+          timeSlot: '11:30 AM',
+          status: AppointmentStatus.pending,
         ),
       ];
   }
@@ -181,6 +245,51 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
 
   Future<void> remove(String id) async {
     final next = state.where((a) => a.id != id).toList();
+    state = next;
+    await _persist(next);
+  }
+
+  /// Requests cancellation for an anonymous booking, stored locally only.
+  Future<void> requestCancel(String id) async {
+    final next = state
+        .map((a) => a.id == id
+            ? a.copyWith(
+                cancelRequested: true,
+                rescheduleRequested: false,
+                clearRequestedWhenLabel: true,
+              )
+            : a)
+        .toList();
+    state = next;
+    await _persist(next);
+  }
+
+  /// Requests a new time for an anonymous booking, stored locally only.
+  Future<void> requestReschedule(String id, {required String whenLabel}) async {
+    final next = state
+        .map((a) => a.id == id
+            ? a.copyWith(
+                cancelRequested: false,
+                rescheduleRequested: true,
+                requestedWhenLabel: whenLabel,
+              )
+            : a)
+        .toList();
+    state = next;
+    await _persist(next);
+  }
+
+  /// Withdraws a pending cancellation or reschedule request.
+  Future<void> withdrawRequest(String id) async {
+    final next = state
+        .map((a) => a.id == id
+            ? a.copyWith(
+                cancelRequested: false,
+                rescheduleRequested: false,
+                clearRequestedWhenLabel: true,
+              )
+            : a)
+        .toList();
     state = next;
     await _persist(next);
   }

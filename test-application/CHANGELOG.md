@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [f0517c1] - 2026-12-25 15:23:01 IST
+
+- **Progression**: `a739f0e` --> `d97fc9e` --> `f0517c1`
+- **Old Commit Hash**: `d97fc9e`
+- **New Commit Hash**: `f0517c1`
+- **Timestamp (IST)**: `2026-12-25 15:23:01 IST`
+- **Commit Message**: `feat(appointments): add status tracking, private ID lookup and cancellation/reschedule requests`
+
+### Progression Summary
+Added an appointments page (`lib/screens/appointments_screen.dart`, route `/appointments`) showing sessions grouped as Pending, Confirmed and Completed with counts, private booking IDs, and no personal identification.
+Added private booking ID tracking (case-insensitive `CC-XXXX-XXXX` lookup that jumps to the session's status), plus locally-saved cancellation and reschedule request actions with a reschedule date/slot picker and withdraw option (`lib/state/calm_state.dart`).
+Linked the dashboard "View all"/"Manage" actions and booking confirmation "View in appointments" to the new page. Added `test/appointments_test.dart`; verified with `flutter analyze` (0 issues), `flutter test` (21/21 passed), `flutter build web --release`, and captured `assets/screenshots/12-appointments.png`.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-25__15-08-36.log (2139 bytes) records the request to create an appointment page showing pending, confirmed and completed sessions, allow tracking by private booking ID, and request cancellation or rescheduling.
+The first line of the log matches this commit; later lines also contain further upcoming requests that are not part of this commit.
+
+---
+
 ## [a739f0e] - 2026-12-25 15:11:23 IST
 
 - **Progression**: `e49bcc4` --> `7354aa3` --> `a739f0e`

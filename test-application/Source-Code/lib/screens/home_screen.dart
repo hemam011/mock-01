@@ -232,9 +232,19 @@ class HomeScreen extends ConsumerWidget {
             SectionHeading(
               title: 'Your appointments',
               subtitle: 'Upcoming support and wellbeing moments',
-              action: TextButton(
-                onPressed: () => _openBookingSheet(context, ref),
-                child: const Text('Add'),
+              action: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    key: const Key('appointments-view-all'),
+                    onPressed: () => context.push('/appointments'),
+                    child: const Text('View all'),
+                  ),
+                  TextButton(
+                    onPressed: () => _openBookingSheet(context, ref),
+                    child: const Text('Add'),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 14),
@@ -264,6 +274,7 @@ class HomeScreen extends ConsumerWidget {
                 for (final appt in appointments) ...[
                   _AppointmentCard(
                     appointment: appt,
+                    onManage: () => context.push('/appointments'),
                     onCancel: () => ref
                         .read(appointmentsProvider.notifier)
                         .remove(appt.id),
@@ -520,9 +531,14 @@ class _ResourceTile extends StatelessWidget {
 }
 
 class _AppointmentCard extends StatelessWidget {
-  const _AppointmentCard({required this.appointment, required this.onCancel});
+  const _AppointmentCard({
+    required this.appointment,
+    required this.onManage,
+    required this.onCancel,
+  });
 
   final Appointment appointment;
+  final VoidCallback onManage;
   final VoidCallback onCancel;
 
   @override
@@ -536,6 +552,7 @@ class _AppointmentCard extends StatelessWidget {
 
     return AppCard(
       padding: const EdgeInsets.all(16),
+      onTap: onManage,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -621,6 +638,17 @@ class _AppointmentCard extends StatelessWidget {
                       size: 16, color: AppColors.blueAccent),
                   Text(appointment.channel, style: textTheme.bodyMedium),
                 ],
+              ),
+              TextButton(
+                key: Key('appointment-manage-${appointment.id}'),
+                onPressed: onManage,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.lavenderDeep,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Manage'),
               ),
               TextButton(
                 onPressed: onCancel,

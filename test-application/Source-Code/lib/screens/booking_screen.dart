@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../state/calm_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
+import '../widgets/upper_case_text_formatter.dart';
 
 class BookingScreen extends ConsumerStatefulWidget {
   const BookingScreen({super.key});
@@ -171,6 +172,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       counsellorType: type.name,
       scheduledAt: DateTime(date.year, date.month, date.day),
       timeSlot: slot,
+      status: AppointmentStatus.pending,
     );
     await ref.read(appointmentsProvider.notifier).add(appointment);
     if (!mounted) return;
@@ -246,6 +248,10 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                       '${_dateLabel(_dates[_dateIndex])}, ${_slots[_slotIndex]}',
                   channel: _channels[_channelIndex].label,
                   onDone: () => context.pop(),
+                  onViewAppointments: () {
+                    context.pop();
+                    context.push('/appointments');
+                  },
                   onBookAnother: () =>
                       setState(() => _confirmedBookingId = null),
                 ),
@@ -593,6 +599,7 @@ class _ConfirmationCard extends StatelessWidget {
     required this.whenLabel,
     required this.channel,
     required this.onDone,
+    required this.onViewAppointments,
     required this.onBookAnother,
   });
 
@@ -601,6 +608,7 @@ class _ConfirmationCard extends StatelessWidget {
   final String whenLabel;
   final String channel;
   final VoidCallback onDone;
+  final VoidCallback onViewAppointments;
   final VoidCallback onBookAnother;
 
   @override
@@ -670,6 +678,13 @@ class _ConfirmationCard extends StatelessWidget {
           const SizedBox(height: 8),
           Center(
             child: TextButton(
+              key: const Key('booking-view-appointments'),
+              onPressed: onViewAppointments,
+              child: const Text('View in appointments'),
+            ),
+          ),
+          Center(
+            child: TextButton(
               onPressed: onBookAnother,
               child: const Text('Book another session'),
             ),
@@ -701,17 +716,5 @@ class _ConfirmationCard extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-class UpperCaseTextFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final upper = newValue.text.toUpperCase();
-    if (upper == newValue.text) return newValue;
-    return newValue.copyWith(text: upper, selection: newValue.selection);
   }
 }
