@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,7 +39,7 @@ void main() {
     await tester.tap(find.byKey(const Key('welcome-anonymous')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Quick calm'), findsOneWidget);
+    expect(find.text('Mood check-in'), findsOneWidget);
     expect(sessionProfile.value?.role, SessionRole.anonymous);
     expect(sessionProfile.value?.displayName, isNull);
     expect(sessionProfile.value?.email, isNull);
@@ -79,7 +79,7 @@ void main() {
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Quick calm'), findsOneWidget);
+    expect(find.text('Mood check-in'), findsOneWidget);
     expect(sessionProfile.value?.role, SessionRole.student);
     expect(sessionProfile.value?.email, 'sam@campus.edu');
     expect(sessionProfile.value?.title, 'Student');
@@ -115,7 +115,7 @@ void main() {
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Quick calm'), findsOneWidget);
+    expect(find.text('Mood check-in'), findsOneWidget);
     expect(sessionProfile.value?.role, SessionRole.counsellor);
     expect(sessionProfile.value?.email, 'dr.lee@campus.edu');
 
@@ -134,7 +134,7 @@ void main() {
     await tester.tap(find.byKey(const Key('login-anonymous-fallback')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Quick calm'), findsOneWidget);
+    expect(find.text('Mood check-in'), findsOneWidget);
     expect(sessionProfile.value?.role, SessionRole.anonymous);
   });
 }

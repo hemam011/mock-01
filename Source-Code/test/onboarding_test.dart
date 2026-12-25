@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,7 +55,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('welcome-anonymous')));
     await tester.pumpAndSettle();
-    expect(find.text('Quick calm'), findsOneWidget);
+    expect(find.text('Mood check-in'), findsOneWidget);
     expect(sessionProfile.value?.role, SessionRole.anonymous);
   });
 
