@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [bb5e9eb] - 2026-12-25 13:17:36 IST
+
+- **Progression**: `383f9b1` --> `bb5e9eb`
+- **Old Commit Hash**: `383f9b1`
+- **New Commit Hash**: `bb5e9eb`
+- **Timestamp (IST)**: `2026-12-25 13:17:36 IST`
+- **Commit Message**: `feat(dashboard): add mood check-in, anonymous counselling booking, resources and appointments`
+
+### Progression Summary
+Rebuilt lib/screens/home_screen.dart into a beautiful student dashboard: hero welcome (anonymous/student/counsellor context), mood check-in chips with an on-device confirmation and "See insights" link, anonymous counselling booking card/CTA, wellness resources list, and an appointments list with cancel action.
+Added an in-app anonymous booking bottom sheet (counselling or wellness, time slot, private channel) that creates appointments without personal identification; appointments are stored in Riverpod state (lib/state/calm_state.dart) with seeded examples.
+Made all dashboard navigation functional: bottom nav, mood "See insights", resource tiles (Breathe/Insights/Your space), and booking actions all route to working screens; booking confirms with a snackbar.
+Added test/dashboard_test.dart and updated splash/onboarding/welcome/widget tests for the new dashboard copy; captured assets/screenshots/04-home-dashboard.png.
+Verified with flutter analyze (0 issues), flutter test (13/13) and flutter build web --release.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-25__13-06-14.log (239 bytes at the time of this change) was the current session log but contained only lock-screen/window-focus events and no typed request text for this change.
+The preceding log setup/keylogger/Windows/logs/2026-12-25__12-34-00.log (1014 bytes) records the dashboard request: "Create a beautiful student dashboard with mood check-in, anonymous counselling booking, wellness resources and appointments. Make all navigation buttons functional."
+
+---
+
 ## [380a109] - 2026-12-25 12:50:58 IST
 
 - **Progression**: `4596151` --> `380a109`
