@@ -4,26 +4,46 @@ import 'package:material_ui/material_ui.dart';
 import 'screens/breathe_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/insights_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
+import 'screens/welcome_screen.dart';
 import 'state/launch_state.dart';
+import 'state/session_state.dart';
+
+/// First destination after the launch animation, based on the saved state.
+/// Nothing about identity is required: an anonymous session unlocks the app.
+String launchDestination() {
+  if (!onboardingCompleted.value) return '/onboarding';
+  if (sessionProfile.value == null) return '/welcome';
+  return '/';
+}
 
 /// Creates the app router. A fresh instance is used per [CalmCampusApp] so
 /// navigation state never leaks between app runs or widget tests.
 GoRouter createAppRouter() => GoRouter(
   initialLocation: '/splash',
-  refreshListenable: Listenable.merge([splashCompleted, onboardingCompleted]),
+  refreshListenable: Listenable.merge([
+    splashCompleted,
+    onboardingCompleted,
+    sessionProfile,
+  ]),
   redirect: (context, state) {
-    final isPreview = state.uri.queryParameters['preview'] == '1';
-    if (state.matchedLocation == '/splash' &&
-        splashCompleted.value &&
-        !isPreview) {
-      return onboardingCompleted.value ? '/' : '/onboarding';
+    // Preview links hold their screen for design captures.
+    if (state.uri.queryParameters['preview'] == '1') return null;
+
+    final location = state.matchedLocation;
+    if (location == '/splash' && splashCompleted.value) {
+      return launchDestination();
     }
-    if (state.matchedLocation == '/onboarding' &&
-        onboardingCompleted.value &&
-        !isPreview) {
+    if (location == '/onboarding' && onboardingCompleted.value) {
+      return launchDestination();
+    }
+    if ((location == '/welcome' ||
+            location == '/login/student' ||
+            location == '/login/counsellor') &&
+        sessionProfile.value != null) {
       return '/';
     }
     return null;
@@ -35,9 +55,7 @@ GoRouter createAppRouter() => GoRouter(
         autoAdvance: state.uri.queryParameters['preview'] != '1',
         onFinished: () {
           splashCompleted.value = true;
-          GoRouter.of(context).go(
-            onboardingCompleted.value ? '/' : '/onboarding',
-          );
+          GoRouter.of(context).go(launchDestination());
         },
       ),
     ),
@@ -47,6 +65,20 @@ GoRouter createAppRouter() => GoRouter(
         initialPage: int.tryParse(state.uri.queryParameters['page'] ?? '0') ?? 0,
         onComplete: completeOnboarding,
       ),
+    ),
+    GoRoute(
+      path: '/welcome',
+      builder: (context, state) => const WelcomeScreen(),
+    ),
+    GoRoute(
+      path: '/login/student',
+      builder: (context, state) =>
+          const LoginScreen(role: SessionRole.student),
+    ),
+    GoRoute(
+      path: '/login/counsellor',
+      builder: (context, state) =>
+          const LoginScreen(role: SessionRole.counsellor),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
