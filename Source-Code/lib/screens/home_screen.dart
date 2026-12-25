@@ -278,32 +278,8 @@ class HomeScreen extends ConsumerWidget {
   }
 
   void _openBookingSheet(BuildContext context, WidgetRef ref) {
-    final messenger = ScaffoldMessenger.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (sheetContext) => _BookingSheet(
-        onBooked: (appointment) {
-          ref.read(appointmentsProvider.notifier).add(appointment);
-          Navigator.of(sheetContext).pop();
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text(
-                appointment.type == AppointmentType.counselling
-                    ? 'Anonymous counselling booked for ${appointment.whenLabel}.'
-                    : 'Wellness session booked for ${appointment.whenLabel}.',
-              ),
-              backgroundColor: AppColors.lavenderDeep,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        },
-      ),
-    );
+    // Full booking page: counsellor type, date, time slot, private booking ID.
+    context.push('/booking');
   }
 }
 
@@ -580,7 +556,12 @@ class _AppointmentCard extends StatelessWidget {
                   children: [
                     Text(appointment.title, style: textTheme.titleMedium),
                     const SizedBox(height: 2),
-                    Text(appointment.subtitle, style: textTheme.bodyMedium),
+                    Text(
+                      appointment.bookingId != null
+                          ? '${appointment.subtitle} • ID: ${appointment.bookingId}'
+                          : appointment.subtitle,
+                      style: textTheme.bodyMedium,
+                    ),
                   ],
                 ),
               ),
@@ -618,11 +599,11 @@ class _AppointmentCard extends StatelessWidget {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Icon(Icons.schedule_rounded, size: 16, color: color),
-                  const SizedBox(width: 6),
                   Text(
                     appointment.whenLabel,
                     style: textTheme.bodyMedium?.copyWith(
@@ -632,12 +613,12 @@ class _AppointmentCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   const Icon(Icons.place_rounded,
                       size: 16, color: AppColors.blueAccent),
-                  const SizedBox(width: 4),
                   Text(appointment.channel, style: textTheme.bodyMedium),
                 ],
               ),
@@ -658,334 +639,3 @@ class _AppointmentCard extends StatelessWidget {
     );
   }
 }
-
-class _BookingSheet extends StatefulWidget {
-  const _BookingSheet({required this.onBooked});
-
-  final ValueChanged<Appointment> onBooked;
-
-  @override
-  State<_BookingSheet> createState() => _BookingSheetState();
-}
-
-class _BookingSheetState extends State<_BookingSheet> {
-  AppointmentType _type = AppointmentType.counselling;
-  int _slotIndex = 0;
-  int _channelIndex = 0;
-
-  static const _counsellingSlots = [
-    'Today, 4:30 PM',
-    'Tomorrow, 10:00 AM',
-    'Tomorrow, 2:00 PM',
-    'Fri, 11:30 AM',
-  ];
-  static const _wellnessSlots = [
-    'Today, 5:00 PM',
-    'Tomorrow, 8:30 AM',
-    'Tomorrow, 1:00 PM',
-    'Fri, 3:00 PM',
-  ];
-  static const _counsellingChannels = [
-    (Icons.chat_bubble_rounded, 'Private chat'),
-    (Icons.videocam_rounded, 'Video (camera off)'),
-    (Icons.meeting_room_rounded, 'In-person, private room'),
-  ];
-  static const _wellnessChannels = [
-    (Icons.self_improvement_rounded, 'Guided session'),
-    (Icons.meeting_room_rounded, 'Quiet room B'),
-    (Icons.park_rounded, 'Outdoor walk'),
-  ];
-
-  List<String> get _slots =>
-      _type == AppointmentType.counselling ? _counsellingSlots : _wellnessSlots;
-  List<(IconData, String)> get _channels => _type == AppointmentType.counselling
-      ? _counsellingChannels
-      : _wellnessChannels;
-
-  void _book() {
-    final isCounselling = _type == AppointmentType.counselling;
-    final appt = Appointment(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      type: _type,
-      title: isCounselling ? 'Anonymous counselling' : 'Wellness session',
-      subtitle: isCounselling
-          ? 'Private support conversation'
-          : 'Time to recharge and reset',
-      whenLabel: _slots[_slotIndex.clamp(0, _slots.length - 1)],
-      channel: _channels[_channelIndex.clamp(0, _channels.length - 1)].$2,
-      anonymous: true,
-    );
-    widget.onBooked(appt);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-    final isCounselling = _type == AppointmentType.counselling;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text('Book a session', style: textTheme.headlineMedium?.copyWith(fontSize: 22)),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(Icons.lock_rounded, size: 14, color: AppColors.mintDeep),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Anonymous by default — no personal identification required.',
-                    style: textTheme.bodyMedium?.copyWith(color: AppColors.mintDeep),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text('What do you need?', style: textTheme.titleMedium),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _ChoiceCard(
-                    key: const Key('booking-type-counselling'),
-                    selected: isCounselling,
-                    icon: Icons.chat_bubble_rounded,
-                    label: 'Anonymous counselling',
-                    color: AppColors.lavenderDeep,
-                    soft: AppColors.lavenderSoft,
-                    onTap: () => setState(() {
-                      _type = AppointmentType.counselling;
-                      _slotIndex = 0;
-                      _channelIndex = 0;
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _ChoiceCard(
-                    key: const Key('booking-type-wellness'),
-                    selected: !isCounselling,
-                    icon: Icons.spa_rounded,
-                    label: 'Wellness session',
-                    color: AppColors.mintDeep,
-                    soft: AppColors.mintSoft,
-                    onTap: () => setState(() {
-                      _type = AppointmentType.wellness;
-                      _slotIndex = 0;
-                      _channelIndex = 0;
-                    }),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text('Choose a time', style: textTheme.titleMedium),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (var i = 0; i < _slots.length; i++)
-                  ChoiceChip(
-                    key: Key('booking-slot-$i'),
-                    label: Text(_slots[i]),
-                    selected: _slotIndex == i,
-                    onSelected: (_) => setState(() => _slotIndex = i),
-                    selectedColor: isCounselling
-                        ? AppColors.lavenderSoft
-                        : AppColors.mintSoft,
-                    labelStyle: TextStyle(
-                      color: _slotIndex == i
-                          ? (isCounselling
-                              ? AppColors.lavenderDeep
-                              : AppColors.mintDeep)
-                          : AppColors.ink,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12.5,
-                    ),
-                    side: BorderSide(
-                      color: _slotIndex == i
-                          ? (isCounselling ? AppColors.lavender : AppColors.mint)
-                          : AppColors.border,
-                    ),
-                    backgroundColor: AppColors.canvas,
-                    showCheckmark: false,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(isCounselling ? 'How would you like to talk?' : 'Session format',
-                style: textTheme.titleMedium),
-            const SizedBox(height: 10),
-            for (var i = 0; i < _channels.length; i++) ...[
-              _ChannelOption(
-                key: Key('booking-channel-$i'),
-                icon: _channels[i].$1,
-                label: _channels[i].$2,
-                selected: _channelIndex == i,
-                accent: isCounselling ? AppColors.lavenderDeep : AppColors.mintDeep,
-                soft: isCounselling ? AppColors.lavenderSoft : AppColors.mintSoft,
-                onTap: () => setState(() => _channelIndex = i),
-              ),
-              if (i != _channels.length - 1) const SizedBox(height: 8),
-            ],
-            const SizedBox(height: 22),
-            FilledButton.icon(
-              key: const Key('booking-confirm'),
-              onPressed: _book,
-              style: FilledButton.styleFrom(
-                backgroundColor:
-                    isCounselling ? AppColors.lavenderDeep : AppColors.mintDeep,
-                foregroundColor: AppColors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              icon: const Icon(Icons.check_circle_rounded),
-              label: Text(isCounselling
-                  ? 'Confirm anonymous booking'
-                  : 'Confirm wellness session'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ChoiceCard extends StatelessWidget {
-  const _ChoiceCard({
-    super.key,
-    required this.selected,
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.soft,
-    required this.onTap,
-  });
-
-  final bool selected;
-  final IconData icon;
-  final String label;
-  final Color color;
-  final Color soft;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: selected ? soft : AppColors.canvas,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: selected ? color : AppColors.border,
-              width: selected ? 1.4 : 0.8,
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: color, size: 26),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? color : AppColors.ink,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChannelOption extends StatelessWidget {
-  const _ChannelOption({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.accent,
-    required this.soft,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final Color accent;
-  final Color soft;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: selected ? soft : AppColors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? accent : AppColors.border),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: accent),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: AppColors.ink,
-                  ),
-                ),
-              ),
-              Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                size: 20,
-                color: selected ? accent : AppColors.muted,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-

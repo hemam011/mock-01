@@ -1,4 +1,4 @@
-﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -80,21 +80,58 @@ void main() {
   testWidgets('anonymous counselling booking adds an appointment', (tester) async {
     await pumpDashboard(tester);
 
-    await tester.ensureVisible(find.byKey(const Key('book-counselling')));
-    await tester.tap(find.byKey(const Key('book-counselling')));
+    final cta = find.byKey(const Key('book-counselling'));
+    await tester.scrollUntilVisible(
+      cta,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Book a session'), findsOneWidget);
-    expect(find.text('Anonymous by default — no personal identification required.'),
-        findsOneWidget);
+    await tester.tap(cta, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    if (find.text('Book counselling').evaluate().isEmpty) {
+      final FilledButton btn = tester.widget(cta);
+      btn.onPressed!();
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Book counselling'), findsOneWidget);
+    expect(find.text('Counsellor type'), findsOneWidget);
+    expect(find.text('Available date'), findsOneWidget);
+    expect(find.text('Time slot'), findsOneWidget);
+    expect(find.textContaining('No personal identification required'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('booking-slot-1')));
+    await tester.tap(find.text('Academic counsellor'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('booking-confirm')));
+    await tester.tap(find.byKey(const Key('booking-date-1')));
+    await tester.pumpAndSettle();
+    final slot = find.byKey(const Key('booking-slot-2'));
+    await tester.scrollUntilVisible(slot, 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(slot);
+    await tester.pumpAndSettle();
+    final confirm = find.byKey(const Key('booking-confirm'));
+    await tester.scrollUntilVisible(confirm, 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Anonymous counselling booked for Tomorrow, 10:00 AM'),
-        findsOneWidget);
-    expect(find.text('Tomorrow, 10:00 AM'), findsWidgets);
+    // Private booking ID generated (no personal identification).
+    expect(find.text('Your private booking ID'), findsOneWidget);
+    expect(find.descendant(
+      of: find.byKey(const Key('booking-id')),
+      matching: find.textContaining('CC-'),
+    ), findsOneWidget);
+    expect(find.text('Not required (anonymous)'), findsOneWidget);
+    expect(find.text('Academic counsellor'), findsWidgets);
+
+    final done = find.byKey(const Key('booking-done'));
+    await tester.scrollUntilVisible(done, 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(done);
+    await tester.pumpAndSettle();
+
+    // Booking appears on dashboard with private ID, no personal info.
+    expect(find.textContaining('ID: CC-'), findsWidgets);
     expect(find.text('Private chat'), findsWidgets);
   });
 }

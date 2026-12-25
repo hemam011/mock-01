@@ -1,6 +1,7 @@
 ﻿import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'screens/booking_screen.dart';
 import 'screens/breathe_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/insights_screen.dart';
@@ -91,6 +92,10 @@ GoRouter createAppRouter() => GoRouter(
     GoRoute(
       path: '/mood-history',
       builder: (context, state) => const MoodHistoryScreen(),
+    ),
+    GoRoute(
+      path: '/booking',
+      builder: (context, state) => const BookingScreen(),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>

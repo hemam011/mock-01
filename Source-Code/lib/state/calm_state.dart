@@ -61,6 +61,10 @@ class Appointment {
     required this.whenLabel,
     required this.channel,
     this.anonymous = true,
+    this.bookingId,
+    this.counsellorType,
+    this.scheduledAt,
+    this.timeSlot,
   });
 
   final String id;
@@ -70,19 +74,75 @@ class Appointment {
   final String whenLabel;
   final String channel;
   final bool anonymous;
+  /// Private, locally-generated ID for anonymous tracking (no personal info).
+  final String? bookingId;
+  final String? counsellorType;
+  final DateTime? scheduledAt;
+  final String? timeSlot;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'type': type.name,
+        'title': title,
+        'subtitle': subtitle,
+        'whenLabel': whenLabel,
+        'channel': channel,
+        'anonymous': anonymous,
+        'bookingId': bookingId,
+        'counsellorType': counsellorType,
+        'scheduledAt': scheduledAt?.toIso8601String(),
+        'timeSlot': timeSlot,
+      };
+
+  static Appointment? fromJson(dynamic value) {
+    if (value is! Map) return null;
+    final map = Map<String, dynamic>.from(value);
+    final id = map['id'];
+    final title = map['title'];
+    final subtitle = map['subtitle'];
+    final whenLabel = map['whenLabel'];
+    final channel = map['channel'];
+    if (id is! String || title is! String || subtitle is! String || whenLabel is! String || channel is! String) {
+      return null;
+    }
+    final typeName = map['type'];
+    final type = AppointmentType.values.where((e) => e.name == typeName).cast<AppointmentType?>().firstWhere((_) => true, orElse: () => null) ?? AppointmentType.counselling;
+    final scheduledAt = map['scheduledAt'] is String ? DateTime.tryParse(map['scheduledAt'] as String) : null;
+    return Appointment(
+      id: id,
+      type: type,
+      title: title,
+      subtitle: subtitle,
+      whenLabel: whenLabel,
+      channel: channel,
+      anonymous: map['anonymous'] != false,
+      bookingId: map['bookingId'] is String ? map['bookingId'] as String : null,
+      counsellorType: map['counsellorType'] is String ? map['counsellorType'] as String : null,
+      scheduledAt: scheduledAt,
+      timeSlot: map['timeSlot'] is String ? map['timeSlot'] as String : null,
+    );
+  }
 }
 
+const _appointmentsKey = 'calm_campus_appointments_v1';
+
+/// Stores booked sessions privately on this device only.
 class AppointmentsNotifier extends Notifier<List<Appointment>> {
   @override
-  List<Appointment> build() => const [
+  List<Appointment> build() {
+    _load();
+    return const [
         Appointment(
           id: 'seed-1',
           type: AppointmentType.counselling,
           title: 'Anonymous counselling',
-          subtitle: 'A gentle first conversation',
+          subtitle: 'General counsellor',
           whenLabel: 'Today, 4:30 PM',
           channel: 'Private chat',
           anonymous: true,
+          bookingId: 'CC-DEMO-0001',
+          counsellorType: 'General counsellor',
+          timeSlot: '4:30 PM',
         ),
         Appointment(
           id: 'seed-2',
@@ -94,13 +154,47 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
           anonymous: true,
         ),
       ];
-
-  void add(Appointment appointment) {
-    state = [appointment, ...state];
   }
 
-  void remove(String id) {
-    state = state.where((a) => a.id != id).toList();
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_appointmentsKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      final items = decoded
+          .map(Appointment.fromJson)
+          .whereType<Appointment>()
+          .toList();
+      if (items.isNotEmpty) state = items;
+    } catch (e) {
+      debugPrint('Failed to load appointments: $e');
+    }
+  }
+
+  Future<void> add(Appointment appointment) async {
+    final next = [appointment, ...state];
+    state = next;
+    await _persist(next);
+  }
+
+  Future<void> remove(String id) async {
+    final next = state.where((a) => a.id != id).toList();
+    state = next;
+    await _persist(next);
+  }
+
+  Future<void> _persist(List<Appointment> items) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _appointmentsKey,
+        jsonEncode(items.map((e) => e.toJson()).toList()),
+      );
+    } catch (e) {
+      debugPrint('Failed to save appointments: $e');
+    }
   }
 }
 
