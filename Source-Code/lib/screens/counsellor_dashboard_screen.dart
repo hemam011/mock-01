@@ -9,15 +9,227 @@ import '../widgets/app_card.dart';
 
 /// Secure workspace for authorised campus counsellors.
 /// Shows only the minimum operational fields from [CounsellorBooking].
-class CounsellorDashboardScreen extends ConsumerWidget {
+class CounsellorDashboardScreen extends ConsumerStatefulWidget {
   const CounsellorDashboardScreen({super.key, this.preview = false});
 
   final bool preview;
 
+  @override
+  ConsumerState<CounsellorDashboardScreen> createState() =>
+      _CounsellorDashboardScreenState();
+}
+
+class _CounsellorDashboardScreenState
+    extends ConsumerState<CounsellorDashboardScreen> {
+  static const _slots = [
+    '9:00 AM',
+    '10:00 AM',
+    '11:30 AM',
+    '2:00 PM',
+    '3:30 PM',
+    '4:30 PM',
+  ];
+
   void _goBack(BuildContext context) => context.go('/');
 
+  Future<void> _accept(CounsellorBooking booking) async {
+    try {
+      await ref.read(appointmentsProvider.notifier).acceptRequest(booking.id);
+      _notify('Request accepted. Booking status is now Confirmed.');
+    } on StateError catch (_) {
+      _notify('Counsellor authorisation required.', error: true);
+    }
+  }
+
+  Future<void> _reject(CounsellorBooking booking) async {
+    try {
+      await ref.read(appointmentsProvider.notifier).rejectRequest(booking.id);
+      _notify('Request declined. Student confidentiality is preserved.');
+    } on StateError catch (_) {
+      _notify('Counsellor authorisation required.', error: true);
+    }
+  }
+
+  void _notify(String message, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? AppColors.lavenderDeep : null,
+      ),
+    );
+  }
+
+  Future<void> _suggestAlternative(CounsellorBooking booking) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final dates = List.generate(7, (i) => today.add(Duration(days: i)));
+    int dateIndex = 1;
+    int slotIndex = 0;
+
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) => SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  Text(
+                    'Suggest another time',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Propose a slot for ${booking.bookingId}. The student can accept it using their private ID.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionHeading(
+                    title: 'Available date',
+                    subtitle: 'Next 7 days',
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 72,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: dates.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(width: 10),
+                      itemBuilder: (context, i) {
+                        final selected = dateIndex == i;
+                        return GestureDetector(
+                          key: Key('alt-date-$i'),
+                          onTap: () => setSheetState(() => dateIndex = i),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            width: 62,
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? AppColors.lavenderDeep
+                                  : AppColors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: selected
+                                    ? AppColors.lavenderDeep
+                                    : AppColors.border,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              _shortDate(dates[i]),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.35,
+                                fontWeight: FontWeight.w700,
+                                color: selected
+                                    ? AppColors.white
+                                    : AppColors.ink,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionHeading(title: 'Time slot'),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (var i = 0; i < _slots.length; i++)
+                        ChoiceChip(
+                          key: Key('alt-slot-$i'),
+                          label: Text(_slots[i]),
+                          selected: slotIndex == i,
+                          onSelected: (_) => setSheetState(() => slotIndex = i),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    key: const Key('alt-confirm'),
+                    onPressed: () => Navigator.of(sheetContext).pop(
+                      '${_dateLabel(dates[dateIndex])}, ${_slots[slotIndex]}',
+                    ),
+                    icon: const Icon(Icons.schedule_send_rounded, size: 18),
+                    label: const Text('Send suggested time'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (chosen == null || !mounted) return;
+    try {
+      await ref
+          .read(appointmentsProvider.notifier)
+          .suggestAlternative(booking.id, whenLabel: chosen);
+      _notify('Suggested $chosen for ${booking.bookingId}.');
+    } on StateError catch (_) {
+      _notify('Counsellor authorisation required.', error: true);
+    }
+  }
+
+  String _shortDate(DateTime d) {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return '${days[d.weekday - 1]}\n${d.day}';
+  }
+
+  String _dateLabel(DateTime d) {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = d.difference(today).inDays;
+    final prefix = diff == 0
+        ? 'Today'
+        : diff == 1
+        ? 'Tomorrow'
+        : days[d.weekday - 1];
+    return '$prefix, ${months[d.month - 1]} ${d.day}';
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final bookings = counsellorBookingsFrom(ref.watch(appointmentsProvider));
     final requests = bookings.where((b) => b.isCounsellingRequest).toList();
@@ -126,6 +338,9 @@ class CounsellorDashboardScreen extends ConsumerWidget {
                     key: Key('counsellor-request-${booking.id}'),
                     booking: booking,
                     isRequest: true,
+                    onAccept: () => _accept(booking),
+                    onReject: () => _reject(booking),
+                    onSuggestAlternative: () => _suggestAlternative(booking),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -148,6 +363,9 @@ class CounsellorDashboardScreen extends ConsumerWidget {
                     key: Key('counsellor-upcoming-${booking.id}'),
                     booking: booking,
                     isRequest: false,
+                    onAccept: () {},
+                    onReject: () {},
+                    onSuggestAlternative: () {},
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -256,10 +474,16 @@ class _CounsellorBookingCard extends StatelessWidget {
     super.key,
     required this.booking,
     required this.isRequest,
+    required this.onAccept,
+    required this.onReject,
+    required this.onSuggestAlternative,
   });
 
   final CounsellorBooking booking;
   final bool isRequest;
+  final VoidCallback onAccept;
+  final VoidCallback onReject;
+  final VoidCallback onSuggestAlternative;
 
   @override
   Widget build(BuildContext context) {
@@ -352,6 +576,63 @@ class _CounsellorBookingCard extends StatelessWidget {
                   color: AppColors.blueAccent,
                 ),
               ),
+            ),
+          ],
+          if (booking.suggestedWhenLabel != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.mintSoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Alternative time sent: ${booking.suggestedWhenLabel} — awaiting student response',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: AppColors.mintDeep,
+                ),
+              ),
+            ),
+          ],
+          if (isRequest) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                FilledButton.icon(
+                  key: Key('counsellor-accept-${booking.id}'),
+                  onPressed: onAccept,
+                  icon: const Icon(Icons.check_rounded, size: 17),
+                  label: const Text('Accept'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.mintDeep,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  key: Key('counsellor-suggest-${booking.id}'),
+                  onPressed: onSuggestAlternative,
+                  icon: const Icon(Icons.schedule_rounded, size: 17),
+                  label: const Text('Suggest time'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.lavenderDeep,
+                    side: const BorderSide(color: AppColors.lavender),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                ),
+                TextButton(
+                  key: Key('counsellor-reject-${booking.id}'),
+                  onPressed: onReject,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.muted,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text('Reject'),
+                ),
+              ],
             ),
           ],
           const SizedBox(height: 10),

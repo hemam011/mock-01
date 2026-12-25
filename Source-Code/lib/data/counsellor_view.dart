@@ -15,6 +15,8 @@ class CounsellorBooking {
     required this.cancelRequested,
     required this.rescheduleRequested,
     this.requestedWhenLabel,
+    this.suggestedWhenLabel,
+    this.decision,
   });
 
   final String id;
@@ -28,6 +30,8 @@ class CounsellorBooking {
   final bool cancelRequested;
   final bool rescheduleRequested;
   final String? requestedWhenLabel;
+  final String? suggestedWhenLabel;
+  final String? decision;
 
   bool get isCounsellingRequest => status == AppointmentStatus.pending;
   bool get isUpcoming => status == AppointmentStatus.confirmed;
@@ -43,6 +47,8 @@ class CounsellorBooking {
     'cancelRequested': cancelRequested,
     'rescheduleRequested': rescheduleRequested,
     'requestedWhenLabel': requestedWhenLabel,
+    'suggestedWhenLabel': suggestedWhenLabel,
+    'decision': decision,
   };
 }
 
@@ -62,6 +68,8 @@ List<CounsellorBooking> counsellorBookingsFrom(List<Appointment> appointments) {
           cancelRequested: a.cancelRequested,
           rescheduleRequested: a.rescheduleRequested,
           requestedWhenLabel: a.requestedWhenLabel,
+          suggestedWhenLabel: a.suggestedWhenLabel,
+          decision: a.decision,
         ),
       )
       .toList();

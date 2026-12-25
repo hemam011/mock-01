@@ -97,6 +97,21 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         .showSnackBar(const SnackBar(content: Text('Request withdrawn.')));
   }
 
+  Future<void> _acceptSuggested(Appointment appointment) async {
+    await ref
+        .read(appointmentsProvider.notifier)
+        .acceptSuggestedTime(appointment.id);
+    _refreshTracked(appointment.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Confirmed for ${appointment.suggestedWhenLabel}. Your booking ID stays the same.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _openRescheduleSheet(Appointment appointment) async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -377,7 +392,10 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                     ],
                     if (_tracked != null) ...[
                       const SizedBox(height: 12),
-                      _TrackedSummary(appointment: _tracked!),
+                      _TrackedSummary(
+                        appointment: _tracked!,
+                        onAcceptSuggested: () => _acceptSuggested(_tracked!),
+                      ),
                     ],
                   ],
                 ),
@@ -444,6 +462,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                     onCancel: () => _requestCancel(appointment),
                     onReschedule: () => _openRescheduleSheet(appointment),
                     onWithdraw: () => _withdrawRequest(appointment),
+                    onAcceptSuggested: () => _acceptSuggested(appointment),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -462,6 +481,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         return 'Confirmed';
       case AppointmentStatus.completed:
         return 'Completed';
+      case AppointmentStatus.rejected:
+        return 'Rejected';
     }
   }
 
@@ -473,6 +494,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         return AppColors.mintDeep;
       case AppointmentStatus.completed:
         return AppColors.blueAccent;
+      case AppointmentStatus.rejected:
+        return AppColors.muted;
     }
   }
 
@@ -484,6 +507,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         return AppColors.mintSoft;
       case AppointmentStatus.completed:
         return AppColors.blueSoft;
+      case AppointmentStatus.rejected:
+        return AppColors.border;
     }
   }
 
@@ -495,14 +520,20 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         return Icons.event_available_rounded;
       case AppointmentStatus.completed:
         return Icons.check_circle_rounded;
+      case AppointmentStatus.rejected:
+        return Icons.cancel_outlined;
     }
   }
 }
 
 class _TrackedSummary extends StatelessWidget {
-  const _TrackedSummary({required this.appointment});
+  const _TrackedSummary({
+    required this.appointment,
+    required this.onAcceptSuggested,
+  });
 
   final Appointment appointment;
+  final VoidCallback onAcceptSuggested;
 
   @override
   Widget build(BuildContext context) {
@@ -565,6 +596,26 @@ class _TrackedSummary extends StatelessWidget {
               'Reschedule requested for ${appointment.requestedWhenLabel} — awaiting review',
               style: textTheme.bodyMedium?.copyWith(color: color),
             ),
+          if (appointment.suggestedWhenLabel != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Counsellor suggested: ${appointment.suggestedWhenLabel}',
+              style: textTheme.bodyMedium?.copyWith(
+                color: AppColors.mintDeep,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            TextButton(
+              key: Key('accept-suggested-tracked-${appointment.id}'),
+              onPressed: onAcceptSuggested,
+              child: const Text('Accept suggested time'),
+            ),
+          ],
+          if (appointment.status == AppointmentStatus.rejected)
+            Text(
+              'This request was declined. No personal details were shared.',
+              style: textTheme.bodyMedium?.copyWith(color: AppColors.muted),
+            ),
         ],
       ),
     );
@@ -578,6 +629,7 @@ class _AppointmentStatusCard extends StatelessWidget {
     required this.onCancel,
     required this.onReschedule,
     required this.onWithdraw,
+    required this.onAcceptSuggested,
   });
 
   final Appointment appointment;
@@ -585,13 +637,16 @@ class _AppointmentStatusCard extends StatelessWidget {
   final VoidCallback onCancel;
   final VoidCallback onReschedule;
   final VoidCallback onWithdraw;
+  final VoidCallback onAcceptSuggested;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final color = _AppointmentsScreenState._statusColor(appointment.status);
     final label = _AppointmentsScreenState._statusLabel(appointment.status);
-    final canManage = appointment.status != AppointmentStatus.completed;
+    final canManage =
+        appointment.status == AppointmentStatus.pending ||
+        appointment.status == AppointmentStatus.confirmed;
 
     return AppCard(
       color: highlighted
@@ -701,6 +756,38 @@ class _AppointmentStatusCard extends StatelessWidget {
                   'Reschedule requested for ${appointment.requestedWhenLabel} — awaiting review.',
               color: AppColors.blueAccent,
               background: AppColors.blueSoft,
+              textTheme: textTheme,
+            ),
+          ],
+          if (appointment.suggestedWhenLabel != null) ...[
+            const SizedBox(height: 10),
+            _RequestNote(
+              key: Key('suggested-time-${appointment.id}'),
+              icon: Icons.schedule_send_rounded,
+              text: 'Counsellor suggested: ${appointment.suggestedWhenLabel}',
+              color: AppColors.mintDeep,
+              background: AppColors.mintSoft,
+              textTheme: textTheme,
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: Key('accept-suggested-${appointment.id}'),
+                onPressed: onAcceptSuggested,
+                icon: const Icon(Icons.check_circle_outline_rounded, size: 17),
+                label: const Text('Accept suggested time'),
+              ),
+            ),
+          ],
+          if (appointment.status == AppointmentStatus.rejected) ...[
+            const SizedBox(height: 10),
+            _RequestNote(
+              key: Key('rejected-${appointment.id}'),
+              icon: Icons.cancel_outlined,
+              text:
+                  'This request was declined. No personal details were shared.',
+              color: AppColors.muted,
+              background: AppColors.border.withValues(alpha: 0.4),
               textTheme: textTheme,
             ),
           ],
