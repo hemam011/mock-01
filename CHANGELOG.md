@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [f2c9188] - 2026-12-25 15:54:24 IST
+
+- **Progression**: `ff3f675` --> `89c97a4` --> `f2c9188`
+- **Old Commit Hash**: `89c97a4`
+- **New Commit Hash**: `f2c9188`
+- **Timestamp (IST)**: `2026-12-25 15:54:24 IST`
+- **Commit Message**: `feat(counsellor): allow accept, reject and alternative time suggestions with confidential status updates`
+
+### Progression Summary
+Added counsellor decision actions on pending anonymous requests (`lib/screens/counsellor_dashboard_screen.dart`): Accept (status → Confirmed), Reject (status → Rejected), and Suggest time (7-day date + slot sheet proposing an alternative while preserving privacy).
+Extended `Appointment` / `AppointmentsNotifier` (`lib/state/calm_state.dart`) with `suggestedWhenLabel`, `decision`, `AppointmentStatus.rejected`, and counsellor-guarded `acceptRequest`, `rejectRequest`, `suggestAlternative`, plus student-side `acceptSuggestedTime` that confirms the new slot without changing the private booking ID.
+Student `appointments_screen.dart` now shows a Rejected status tab, counsellor-suggested times, and an "Accept suggested time" action. Decision methods throw `StateError` for non-counsellor sessions, and the counsellor projection remains identity-free. Added `test/counsellor_decisions_test.dart`; verified with `flutter analyze` (0 issues), `flutter test` (32/32 passed), `flutter build web --release`, and captured `assets/screenshots/16-counsellor-request-review.png`.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-25__15-08-36.log (2141 bytes), line 2 records the request to let counsellors accept, reject or suggest alternative times for counselling requests, update booking statuses and protect student confidentiality.
+Later lines also contain subsequent requests that are not part of this commit.
+
+---
+
 ## [ff3f675] - 2026-12-25 15:45:03 IST
 
 - **Progression**: `35d2908` --> `aceec56` --> `ff3f675`
