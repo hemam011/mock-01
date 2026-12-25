@@ -6,6 +6,7 @@ import 'screens/home_screen.dart';
 import 'screens/insights_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/mood_checkin_screen.dart';
+import 'screens/mood_history_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/splash_screen.dart';
@@ -86,6 +87,10 @@ GoRouter createAppRouter() => GoRouter(
       builder: (context, state) => MoodCheckInScreen(
         initialMood: state.uri.queryParameters['mood'],
       ),
+    ),
+    GoRoute(
+      path: '/mood-history',
+      builder: (context, state) => const MoodHistoryScreen(),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
@@ -169,3 +174,5 @@ class AppShell extends StatelessWidget {
     );
   }
 }
+
+

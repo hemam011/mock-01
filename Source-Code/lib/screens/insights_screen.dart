@@ -1,6 +1,7 @@
 ﻿import 'package:fl_chart/fl_chart.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../state/calm_state.dart';
 import '../theme/app_colors.dart';
@@ -67,6 +68,7 @@ class InsightsScreen extends ConsumerWidget {
                     color: AppColors.mintSoft,
                     borderColor: AppColors.mint,
                     padding: const EdgeInsets.all(18),
+                    onTap: () => context.push('/mood-history'),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -167,6 +169,7 @@ class InsightsScreen extends ConsumerWidget {
             AppCard(
               color: AppColors.lavenderSoft,
               borderColor: AppColors.lavender.withValues(alpha: 0.35),
+              onTap: () => context.push('/mood-history'),
               child: Row(
                 children: [
                   IconBadge(
@@ -195,8 +198,17 @@ class InsightsScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  const Icon(Icons.chevron_right_rounded,
+                      color: AppColors.lavenderDeep),
                 ],
               ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('open-mood-history'),
+              onPressed: () => context.push('/mood-history'),
+              icon: const Icon(Icons.insights_rounded, size: 18),
+              label: const Text('View mood history (weekly & monthly)'),
             ),
           ],
         ),

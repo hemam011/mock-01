@@ -14,7 +14,7 @@ class HomeScreen extends ConsumerWidget {
   static const _resources = [
     (
       title: 'Guided breathing',
-      subtitle: '2–5 minute resets',
+      subtitle: '2â€“5 minute resets',
       icon: Icons.air_rounded,
       bg: AppColors.mintSoft,
       fg: AppColors.mintDeep,
@@ -62,9 +62,18 @@ class HomeScreen extends ConsumerWidget {
             SectionHeading(
               title: 'Mood check-in',
               subtitle: 'How are you feeling right now? No right answer.',
-              action: TextButton(
-                onPressed: () => context.push('/mood-checkin'),
-                child: const Text('Open'),
+              action: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    onPressed: () => context.push('/mood-history'),
+                    child: const Text('History'),
+                  ),
+                  TextButton(
+                    onPressed: () => context.push('/mood-checkin'),
+                    child: const Text('Open'),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 14),
@@ -100,7 +109,7 @@ class HomeScreen extends ConsumerWidget {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'Tap a mood to check in privately — saved only on this device.',
+                                    'Tap a mood to check in privately â€” saved only on this device.',
                                     key: const ValueKey('mood-empty'),
                                     style: textTheme.bodyMedium,
                                   ),
@@ -145,7 +154,7 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: 26),
             SectionHeading(
               title: 'Anonymous counselling',
-              subtitle: 'Book a private conversation — no name needed',
+              subtitle: 'Book a private conversation â€” no name needed',
               action: TextButton.icon(
                 onPressed: () => _openBookingSheet(context, ref),
                 icon: const Icon(Icons.add_rounded, size: 18),
@@ -388,7 +397,7 @@ class _HeroBanner extends StatelessWidget {
                     Text(greeting, style: textTheme.displayLarge?.copyWith(fontSize: 30)),
                     const SizedBox(height: 8),
                     Text(
-                      'Check in, find support, and take a calm moment — on your terms.',
+                      'Check in, find support, and take a calm moment â€” on your terms.',
                       style: textTheme.bodyMedium?.copyWith(
                         color: AppColors.white.withValues(alpha: 0.92),
                         fontSize: 13.5,
@@ -978,3 +987,5 @@ class _ChannelOption extends StatelessWidget {
     );
   }
 }
+
+
