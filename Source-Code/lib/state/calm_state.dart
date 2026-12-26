@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/app_database.dart';
 import 'session_state.dart';
 
 /// Lightweight in-memory UI state for the design preview.
@@ -172,6 +174,57 @@ class Appointment {
     'decision': decision,
   };
 
+  Map<String, Object?> toDbRow() => {
+    'id': id,
+    'booking_id': bookingId,
+    'type': type.name,
+    'title': title,
+    'subtitle': subtitle,
+    'counsellor_type': counsellorType,
+    'when_label': whenLabel,
+    'scheduled_at': scheduledAt?.toIso8601String(),
+    'time_slot': timeSlot,
+    'channel': channel,
+    'anonymous': anonymous ? 1 : 0,
+    'status': status.name,
+    'cancel_requested': cancelRequested ? 1 : 0,
+    'reschedule_requested': rescheduleRequested ? 1 : 0,
+    'requested_when_label': requestedWhenLabel,
+    'suggested_when_label': suggestedWhenLabel,
+    'decision': decision,
+    'created_at': DateTime.now().toIso8601String(),
+  };
+
+  static Appointment fromDb(Map<String, Object?> map) {
+    AppointmentType parseType(String? v) =>
+        AppointmentType.values.where((e) => e.name == v).firstOrNull ??
+        AppointmentType.counselling;
+    AppointmentStatus parseStatus(String? v) =>
+        AppointmentStatus.values.where((e) => e.name == v).firstOrNull ??
+        AppointmentStatus.pending;
+    return Appointment(
+      id: (map['id'] ?? '').toString(),
+      type: parseType(map['type'] as String?),
+      title: (map['title'] ?? '').toString(),
+      subtitle: (map['subtitle'] ?? '').toString(),
+      whenLabel: (map['when_label'] ?? '').toString(),
+      channel: (map['channel'] ?? 'Private chat').toString(),
+      anonymous: (map['anonymous'] as int? ?? 1) == 1,
+      bookingId: map['booking_id'] as String?,
+      counsellorType: map['counsellor_type'] as String?,
+      scheduledAt: map['scheduled_at'] is String
+          ? DateTime.tryParse(map['scheduled_at'] as String)
+          : null,
+      timeSlot: map['time_slot'] as String?,
+      status: parseStatus(map['status'] as String?),
+      cancelRequested: (map['cancel_requested'] as int? ?? 0) == 1,
+      rescheduleRequested: (map['reschedule_requested'] as int? ?? 0) == 1,
+      requestedWhenLabel: map['requested_when_label'] as String?,
+      suggestedWhenLabel: map['suggested_when_label'] as String?,
+      decision: map['decision'] as String?,
+    );
+  }
+
   static Appointment? fromJson(dynamic value) {
     if (value is! Map) return null;
     final map = Map<String, dynamic>.from(value);
@@ -280,17 +333,50 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
   }
 
   Future<void> _load() async {
+    // Start from legacy prefs (if any) immediately so tests/first frame
+    // reflect saved state; then reconcile with SQLite and migrate.
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_appointmentsKey);
-      if (raw == null || raw.isEmpty) return;
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final items = decoded
+              .whereType<Map>()
+              .map((e) => Appointment.fromJson(Map<String, dynamic>.from(e)))
+              .whereType<Appointment>()
+              .toList();
+          if (items.isNotEmpty) {
+            state = items;
+            await _persist(items);
+            return;
+          }
+        }
+      }
+    } catch (_) {}
+    try {
+      // Migration/fallback from legacy prefs is immediate; SQLite is the
+      // authoritative long-term store on device (populated by _persist).
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_appointmentsKey);
+      if (raw == null || raw.isEmpty) {
+        await _persist(state); // seed defaults
+        return;
+      }
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return;
-      final items = decoded
-          .map(Appointment.fromJson)
-          .whereType<Appointment>()
-          .toList();
-      if (items.isNotEmpty) state = items;
+      if (decoded is List) {
+        final items = decoded
+            .whereType<Map>()
+            .map((e) => Appointment.fromJson(Map<String, dynamic>.from(e)))
+            .whereType<Appointment>()
+            .toList();
+        if (items.isNotEmpty) {
+          state = items;
+          await _persist(items);
+          return;
+        }
+      }
+      await _persist(state);
     } catch (e) {
       debugPrint('Failed to load appointments: $e');
     }
@@ -479,6 +565,21 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
 
   Future<void> _persist(List<Appointment> items) async {
     try {
+      // SQLite writes are queued on the native plugin (serialised, reliable)
+      // without blocking UI state updates or widget-test fake async.
+      unawaited(
+        AppDatabase.instance.database
+            .then((_) async {
+              final db = AppDatabase.instance;
+              for (final item in items) {
+                await db.upsertAppointment(item.toDbRow());
+              }
+            })
+            .catchError(
+              (e) => debugPrint('SQLite appointment save failed: $e'),
+            ),
+      );
+      // Keep legacy prefs copy for immediate restore/tests.
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
         _appointmentsKey,
@@ -544,11 +645,43 @@ class MoodCheckInsNotifier extends Notifier<List<MoodCheckIn>> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_moodCheckInsKey);
-      if (raw == null || raw.isEmpty) return;
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return;
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final items =
+              decoded
+                  .whereType<Map>()
+                  .map(
+                    (e) => MoodCheckIn.fromJson(Map<String, dynamic>.from(e)),
+                  )
+                  .whereType<MoodCheckIn>()
+                  .toList()
+                ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          if (items.isNotEmpty) {
+            state = items;
+            ref.read(selectedMoodProvider.notifier).select(items.first.mood);
+            await _persist(items);
+            return;
+          }
+        }
+      }
+    } catch (_) {}
+    try {
+      final rows = await AppDatabase.instance.listMoodRecords();
+      if (rows.isEmpty) return;
       final items =
-          decoded.map(MoodCheckIn.fromJson).whereType<MoodCheckIn>().toList()
+          rows
+              .map(
+                (r) => MoodCheckIn(
+                  id: (r['id'] ?? '').toString(),
+                  mood: (r['mood'] ?? 'Okay').toString(),
+                  journal: (r['journal'] ?? '').toString(),
+                  createdAt:
+                      DateTime.tryParse((r['created_at'] ?? '').toString()) ??
+                      DateTime.now(),
+                ),
+              )
+              .toList()
             ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       state = items;
       if (items.isNotEmpty) {
@@ -583,6 +716,22 @@ class MoodCheckInsNotifier extends Notifier<List<MoodCheckIn>> {
 
   Future<void> _persist(List<MoodCheckIn> items) async {
     try {
+      unawaited(
+        AppDatabase.instance.database
+            .then((_) async {
+              final db = AppDatabase.instance;
+              await db.clearMoodRecords();
+              for (final item in items) {
+                await db.insertMoodRecord({
+                  'id': item.id,
+                  'mood': item.mood,
+                  'journal': item.journal,
+                  'created_at': item.createdAt.toIso8601String(),
+                });
+              }
+            })
+            .catchError((e) => debugPrint('SQLite mood save failed: $e')),
+      );
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
         _moodCheckInsKey,
@@ -683,10 +832,24 @@ class CounsellorAvailabilityNotifier extends Notifier<CounsellorAvailability> {
 
   Future<void> _load() async {
     try {
+      final db = AppDatabase.instance;
+      final initialized =
+          await db.getSetting('availability_initialized') == '1';
+      if (initialized) {
+        final loaded = await db.getAvailability();
+        final empty = await db.getSetting('availability_empty') == '1';
+        state = CounsellorAvailability(
+          acceptingRequests: loaded.accepting,
+          enabledSlots: empty ? <String>{} : loaded.slots,
+        );
+        return;
+      }
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_availabilityKey);
       if (raw == null || raw.isEmpty) return;
-      state = CounsellorAvailability.fromJson(jsonDecode(raw));
+      final parsed = CounsellorAvailability.fromJson(jsonDecode(raw));
+      state = parsed;
+      await _persist(parsed);
     } catch (e) {
       debugPrint('Failed to load counsellor availability: $e');
     }
@@ -711,6 +874,24 @@ class CounsellorAvailabilityNotifier extends Notifier<CounsellorAvailability> {
 
   Future<void> _persist(CounsellorAvailability value) async {
     try {
+      unawaited(
+        AppDatabase.instance.database
+            .then((_) async {
+              final db = AppDatabase.instance;
+              await db.setAvailability(
+                acceptingRequests: value.acceptingRequests,
+                enabledSlots: value.enabledSlots,
+              );
+              await db.setSetting('availability_initialized', '1');
+              await db.setSetting(
+                'availability_empty',
+                value.enabledSlots.isEmpty ? '1' : '0',
+              );
+            })
+            .catchError(
+              (e) => debugPrint('SQLite availability save failed: $e'),
+            ),
+      );
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_availabilityKey, jsonEncode(value.toJson()));
     } catch (e) {

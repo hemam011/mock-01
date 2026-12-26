@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'app_router.dart';
+import 'data/app_database.dart';
 import 'state/launch_state.dart';
 import 'state/session_state.dart';
 import 'theme/app_theme.dart';
@@ -15,6 +16,13 @@ Future<void> main() async {
   // sqflite uses the native Android plugin; on web it uses SQLite via WASM.
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
+  }
+  // Open the local SQLite store and perform any one-time legacy migration
+  // before the first screen reads appointments, moods or availability.
+  try {
+    await AppDatabase.instance.database;
+  } catch (e) {
+    debugPrint('CalmCampus database initialisation failed: $e');
   }
   await loadOnboardingCompleted();
   await loadSession();
