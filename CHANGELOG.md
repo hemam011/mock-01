@@ -4,6 +4,24 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [96ef97d] - 2026-12-26 12:05:00 IST
+
+- **Progression**: `e1b95c0` --> `96ef97d`
+- **Old Commit Hash**: `e1b95c0`
+- **New Commit Hash**: `96ef97d`
+- **Timestamp (IST)**: `2026-12-26 12:05:00 IST`
+- **Commit Message**: `feat(integration): connect all screens, navigation and SQLite operations across student and counsellor modules`
+
+### Progression Summary
+Activity 2 of the final nine-activity roadmap: connected all CalmCampus screens, navigation buttons and SQLite operations so student and counsellor modules work together on one privacy-first local store.
+Added transactional `AppDatabase.replaceAppointments` to synchronise appointments and anonymous booking IDs (including purging deleted rows and orphaned booking tokens while preserving `created_at`), and stable ordering in `listCounsellors()`. Connected preferences (`SelectedMoodNotifier`, `BreatheMinutesNotifier`, `RemindersEnabledNotifier`) and the new `counsellorProfilesProvider` to `app_settings` / `counsellor_details`; the booking form now renders counsellor types directly from SQLite. Cleaned `AppointmentsNotifier._load()` with SQLite-first fallback when no prefs copy exists and a cleared-data flag so privacy deletion does not re-seed demo appointments.
+Fixed Home's Cancel action to submit a private cancellation request (`requestCancel`) rather than deleting the appointment, so the counsellor workspace sees the request; counsellor back navigation now returns to `/profile` for counsellor sessions. Added `test/module_integration_test.dart` verifying student booking -> counsellor decision -> cancellation -> status sync -> DB purge, preferences/profiles SQLite round-trip and Home cancellation behaviour. Verified with `flutter analyze` (0 issues), `flutter test` (44/44 passed) and `flutter build web --release --no-wasm-dry-run`.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-26__10-00-00.log (1519 bytes) and 2026-12-26__09-30-54.log (2875 bytes) record Activity 2 (connect all CalmCampus screens, navigation button and database operations; student and counsellor modules work together).
+
+---
+
 ## [9594a08] - 2026-12-26 11:35:00 IST
 
 - **Progression**: `7a10798` --> `9594a08`
