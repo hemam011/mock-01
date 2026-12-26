@@ -120,6 +120,51 @@ void main() {
     );
   });
 
+  test('booking and reschedule state restore from SQLite after preferences are cleared', () async {
+    final firstSession = ProviderContainer();
+    final notifier = firstSession.read(appointmentsProvider.notifier);
+    await _settleDatabase();
+
+    await notifier.add(
+      Appointment(
+        id: 'restart-1',
+        type: AppointmentType.counselling,
+        title: 'Anonymous counselling',
+        subtitle: 'General counsellor',
+        whenLabel: 'Tomorrow, 10:00 AM',
+        channel: 'Private chat',
+        anonymous: true,
+        bookingId: 'CC-REOPEN-0001',
+        counsellorType: 'General counsellor',
+        status: AppointmentStatus.pending,
+      ),
+    );
+    await notifier.requestReschedule('restart-1', whenLabel: 'Friday, 2:30 PM');
+
+    final stored = (await AppDatabase.instance.listAppointments()).firstWhere(
+      (row) => row['id'] == 'restart-1',
+    );
+    expect(stored['booking_id'], 'CC-REOPEN-0001');
+    expect(stored['reschedule_requested'], 1);
+    expect(stored['requested_when_label'], 'Friday, 2:30 PM');
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('calm_campus_appointments_v1');
+    firstSession.dispose();
+
+    final reopenedSession = ProviderContainer();
+    addTearDown(reopenedSession.dispose);
+    reopenedSession.read(appointmentsProvider);
+    await _settleDatabase();
+
+    final restored = reopenedSession
+        .read(appointmentsProvider)
+        .singleWhere((appointment) => appointment.id == 'restart-1');
+    expect(restored.bookingId, 'CC-REOPEN-0001');
+    expect(restored.rescheduleRequested, isTrue);
+    expect(restored.requestedWhenLabel, 'Friday, 2:30 PM');
+  });
+
   test(
     'preferences and counsellor profiles read and write SQLite settings',
     () async {

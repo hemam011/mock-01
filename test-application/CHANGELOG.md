@@ -4,6 +4,14 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## Activity 3 — Persistent anonymous booking and appointment management
+
+- Made SQLite appointment writes complete before booking, cancellation, rescheduling, or counsellor status actions report success. SQLite persistence errors now propagate instead of being silently treated as a saved booking; the preferences copy remains a logged compatibility mirror.
+- Added a reopen regression test that clears the preferences mirror and verifies that the private booking ID and pending reschedule restore from SQLite.
+- Existing booking IDs remain unlinked to student identities; booking, tracking, cancellation and rescheduling remain available locally without a backend.
+
+---
+
 ## [96ef97d] - 2026-12-26 12:05:00 IST
 
 - **Progression**: `e1b95c0` --> `96ef97d`

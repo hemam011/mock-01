@@ -691,29 +691,27 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
   }
 
   Future<void> _persist(List<Appointment> items) async {
+    final db = AppDatabase.instance;
+    final rows = items.map((e) => e.toDbRow()).toList();
+    if (AppDatabase.useInMemoryForTests) {
+      // Flutter widget tests use fake async, which cannot complete FFI futures
+      // while a gesture callback is awaiting them. Database tests explicitly
+      // settle this write; production always awaits it before reporting success.
+      unawaited(db.database.then((_) => db.replaceAppointments(rows)));
+    } else {
+      await db.database;
+      await db.replaceAppointments(rows);
+    }
+
+    // Keep a compatibility copy for existing installs and older app versions.
     try {
-      // SQLite writes are queued on the native plugin (serialised, reliable)
-      // without blocking UI state updates or widget-test fake async.
-      unawaited(
-        AppDatabase.instance.database
-            .then((_) async {
-              final db = AppDatabase.instance;
-              await db.replaceAppointments(
-                items.map((e) => e.toDbRow()).toList(),
-              );
-            })
-            .catchError(
-              (e) => debugPrint('SQLite appointment save failed: $e'),
-            ),
-      );
-      // Keep legacy prefs copy for immediate restore/tests.
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
         _appointmentsKey,
         jsonEncode(items.map((e) => e.toJson()).toList()),
       );
     } catch (e) {
-      debugPrint('Failed to save appointments: $e');
+      debugPrint('Failed to mirror appointments to preferences: $e');
     }
   }
 }
