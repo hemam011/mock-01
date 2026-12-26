@@ -4,6 +4,12 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## Activity 9 — Common project README
+
+- Replaced the outer template README with the CalmCampus app description, features/functionality, outcome, developer name (M.Hema), test/build commands, APK link, and remaining limitations.
+
+---
+
 ## Activity 8 — Release APK and delivery documentation
 
 - Built the release-mode APK at `apk/CalmCampus-1.0.0.apk` (56.6 MB). Android package metadata reports `com.example.calm_campus`, version `1.0.0` / code `1`, and API 24 minimum.
