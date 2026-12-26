@@ -437,9 +437,99 @@ class AppDatabase {
     }
   }
 
+  /// Synchronises the appointments and anonymous booking ID tables with the
+  /// current in-memory list in one transaction. Removed rows (e.g. deleted
+  /// appointments) are purged so they never reappear after a restart.
+  Future<void> replaceAppointments(List<Map<String, Object?>> rows) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final now = _nowIso();
+      final existing = await txn.query(
+        'appointments',
+        columns: ['id', 'created_at'],
+      );
+      final createdAtById = <String, String>{
+        for (final r in existing)
+          (r['id'] ?? '').toString(): (r['created_at'] ?? now).toString(),
+      };
+      final keepIds = <String>[];
+      for (final row in rows) {
+        final data = Map<String, Object?>.from(row);
+        final id = (data['id'] ?? '').toString();
+        if (id.isEmpty) continue;
+        keepIds.add(id);
+        data['created_at'] = createdAtById[id] ?? now;
+        data['updated_at'] = now;
+        final bookingId = data['booking_id'] as String?;
+        final status = (data['status'] as String?) ?? 'pending';
+        if (bookingId != null && bookingId.isNotEmpty) {
+          await txn.insert('booking_ids', {
+            'booking_id': bookingId,
+            'created_at': now,
+            'channel': (data['channel'] as String?) ?? 'Private chat',
+            'status': status,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+          await txn.update(
+            'booking_ids',
+            {'status': status},
+            where: 'booking_id = ?',
+            whereArgs: [bookingId],
+          );
+        }
+        await txn.insert(
+          'appointments',
+          data,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      if (keepIds.isEmpty) {
+        await txn.delete('appointments');
+      } else {
+        final placeholders = List.filled(keepIds.length, '?').join(', ');
+        await txn.delete(
+          'appointments',
+          where: 'id NOT IN ($placeholders)',
+          whereArgs: keepIds,
+        );
+      }
+      // Purge anonymous booking tokens that no longer have an appointment.
+      final activeTokens = (await txn.query(
+        'appointments',
+        columns: ['booking_id'],
+      )).map((r) => r['booking_id']).whereType<String>().toSet();
+      final tokens = await txn.query('booking_ids', columns: ['booking_id']);
+      for (final token in tokens) {
+        final bookingId = token['booking_id'] as String?;
+        if (bookingId != null && !activeTokens.contains(bookingId)) {
+          await txn.delete(
+            'booking_ids',
+            where: 'booking_id = ?',
+            whereArgs: [bookingId],
+          );
+        }
+      }
+    });
+  }
+
   Future<void> deleteAppointment(String id) async {
     final db = await database;
     await db.delete('appointments', where: 'id = ?', whereArgs: [id]);
+    final remaining = await db.query('appointments', columns: ['booking_id']);
+    final active = remaining
+        .map((r) => r['booking_id'])
+        .whereType<String>()
+        .toSet();
+    final tokens = await db.query('booking_ids', columns: ['booking_id']);
+    for (final token in tokens) {
+      final bookingId = token['booking_id'] as String?;
+      if (bookingId != null && !active.contains(bookingId)) {
+        await db.delete(
+          'booking_ids',
+          where: 'booking_id = ?',
+          whereArgs: [bookingId],
+        );
+      }
+    }
   }
 
   // Mood records (local only, no identity) -----------------------------------
@@ -470,7 +560,13 @@ class AppDatabase {
   // Counsellor details / availability ----------------------------------------
   Future<List<Map<String, Object?>>> listCounsellors() async {
     final db = await database;
-    return db.query('counsellor_details', where: 'active = 1', orderBy: 'id');
+    return db.query(
+      'counsellor_details',
+      where: 'active = 1',
+      orderBy:
+          "CASE id WHEN 'c-general' THEN 0 WHEN 'c-academic' THEN 1 "
+          "WHEN 'c-wellness' THEN 2 WHEN 'c-peer' THEN 3 ELSE 4 END, id",
+    );
   }
 
   Future<({bool accepting, Set<String> slots})> getAvailability() async {
@@ -528,8 +624,10 @@ class AppDatabase {
       await txn.delete('appointments');
       await txn.delete('booking_ids');
     });
+    await setSetting('user_data_cleared', '1');
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('calm_campus_mood_checkins_v1');
     await prefs.remove('calm_campus_appointments_v1');
+    await prefs.setString('calm_campus_data_cleared_v1', '1');
   }
 }

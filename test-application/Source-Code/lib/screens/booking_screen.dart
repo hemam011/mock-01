@@ -50,11 +50,52 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     ),
   ];
 
+  static const _styleByName = {
+    'General counsellor': (
+      icon: Icons.support_agent_rounded,
+      color: AppColors.lavenderDeep,
+      soft: AppColors.lavenderSoft,
+    ),
+    'Academic counsellor': (
+      icon: Icons.menu_book_rounded,
+      color: AppColors.blueAccent,
+      soft: AppColors.blueSoft,
+    ),
+    'Wellness coach': (
+      icon: Icons.spa_rounded,
+      color: AppColors.mintDeep,
+      soft: AppColors.mintSoft,
+    ),
+    'Peer listener': (
+      icon: Icons.favorite_rounded,
+      color: Color(0xFFC07A8A),
+      soft: Color(0xFFFBEFF2),
+    ),
+  };
+
   static const _channels = [
     (label: 'Private chat', icon: Icons.chat_bubble_outline_rounded),
     (label: 'Voice call', icon: Icons.call_outlined),
     (label: 'In person', icon: Icons.meeting_room_outlined),
   ];
+
+  List<_CounsellorType> _counsellorTypes(List<CounsellorProfile> profiles) {
+    return profiles.map((profile) {
+      final style =
+          _styleByName[profile.role] ??
+          _styleByName[(_types.firstWhere(
+            (t) => t.name == profile.role,
+            orElse: () => _types.first,
+          )).name]!;
+      return _CounsellorType(
+        name: profile.role,
+        description: profile.speciality,
+        icon: style.icon,
+        color: style.color,
+        soft: style.soft,
+      );
+    }).toList();
+  }
 
   int _typeIndex = 0;
   late final List<DateTime> _dates;
@@ -147,7 +188,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   }
 
   Future<void> _confirm() async {
-    final type = _types[_typeIndex];
+    final types = _counsellorTypes(ref.read(counsellorProfilesProvider));
+    final type = types[_typeIndex.clamp(0, types.length - 1)];
     final date = _dates[_dateIndex];
     final availability = ref.read(counsellorAvailabilityProvider);
     final availableSlots = counsellorSlots
@@ -185,6 +227,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final confirmed = _confirmedBookingId;
+    final types = _counsellorTypes(ref.watch(counsellorProfilesProvider));
+    final selectedTypeIndex = _typeIndex.clamp(0, types.length - 1);
     final availability = ref.watch(counsellorAvailabilityProvider);
     final selectedDate = _dates[_dateIndex];
     final availableSlots = counsellorSlots
@@ -252,7 +296,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               if (confirmed != null) ...[
                 _ConfirmationCard(
                   bookingId: confirmed,
-                  counsellorType: _types[_typeIndex].name,
+                  counsellorType: types[selectedTypeIndex].name,
                   whenLabel: _confirmedWhenLabel ?? '',
                   channel: _channels[_channelIndex].label,
                   onDone: () => context.pop(),
@@ -269,10 +313,10 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   subtitle: 'Pick the kind of support you prefer.',
                 ),
                 const SizedBox(height: 12),
-                for (var i = 0; i < _types.length; i++) ...[
+                for (var i = 0; i < types.length; i++) ...[
                   _TypeOption(
-                    type: _types[i],
-                    selected: _typeIndex == i,
+                    type: types[i],
+                    selected: selectedTypeIndex == i,
                     onTap: () => setState(() => _typeIndex = i),
                   ),
                   const SizedBox(height: 10),

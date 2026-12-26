@@ -57,7 +57,8 @@ class HomeScreen extends ConsumerWidget {
     final appointments = ref.watch(appointmentsProvider);
     final checkIns = ref.watch(moodCheckInsProvider);
     final latest = checkIns.isNotEmpty ? checkIns.first : null;
-    final session = sessionProfile.value ??
+    final session =
+        sessionProfile.value ??
         const SessionProfile(role: SessionRole.anonymous);
 
     return SafeArea(
@@ -99,7 +100,8 @@ class HomeScreen extends ConsumerWidget {
                       for (final option in moodOptions)
                         _MoodChip(
                           option: option,
-                          selected: (latest?.mood ?? selectedMood) == option.label,
+                          selected:
+                              (latest?.mood ?? selectedMood) == option.label,
                           onTap: () => context.push(
                             '/mood-checkin?mood=${Uri.encodeComponent(option.label)}',
                           ),
@@ -113,8 +115,11 @@ class HomeScreen extends ConsumerWidget {
                             padding: const EdgeInsets.only(top: 14),
                             child: Row(
                               children: [
-                                const Icon(Icons.lock_outline_rounded,
-                                    size: 16, color: AppColors.muted),
+                                const Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 16,
+                                  color: AppColors.muted,
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -137,8 +142,10 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             child: Row(
                               children: [
-                                Text(moodOptionFor(latest.mood).emoji,
-                                    style: const TextStyle(fontSize: 20)),
+                                Text(
+                                  moodOptionFor(latest.mood).emoji,
+                                  style: const TextStyle(fontSize: 20),
+                                ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
@@ -190,8 +197,10 @@ class HomeScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('A safe, anonymous space',
-                            style: textTheme.titleMedium),
+                        Text(
+                          'A safe, anonymous space',
+                          style: textTheme.titleMedium,
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           'Talk with a campus counsellor by private chat or in person. Your identity stays yours.',
@@ -283,19 +292,28 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
               )
-            else
-              ...[
-                for (final appt in appointments) ...[
-                  _AppointmentCard(
-                    appointment: appt,
-                    onManage: () => context.push('/appointments'),
-                    onCancel: () => ref
+            else ...[
+              for (final appt in appointments) ...[
+                _AppointmentCard(
+                  appointment: appt,
+                  onManage: () => context.push('/appointments'),
+                  onCancel: () async {
+                    await ref
                         .read(appointmentsProvider.notifier)
-                        .remove(appt.id),
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                        .requestCancel(appt.id);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Cancellation requested privately. No personal details shared.',
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
               ],
+            ],
           ],
         ),
       ),
@@ -385,8 +403,8 @@ class _HeroBanner extends StatelessWidget {
                         session.isAnonymous
                             ? 'ANONYMOUS & PRIVATE'
                             : session.isCounsellor
-                                ? 'COUNSELLOR SPACE'
-                                : 'STUDENT SPACE',
+                            ? 'COUNSELLOR SPACE'
+                            : 'STUDENT SPACE',
                         style: textTheme.labelMedium?.copyWith(
                           color: AppColors.white,
                           fontSize: 10.5,
@@ -395,7 +413,10 @@ class _HeroBanner extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Text(greeting, style: textTheme.displayLarge?.copyWith(fontSize: 30)),
+                    Text(
+                      greeting,
+                      style: textTheme.displayLarge?.copyWith(fontSize: 30),
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       'Check in, find support, and take a calm moment â€” on your terms.',
@@ -561,8 +582,7 @@ class _AppointmentCard extends StatelessWidget {
     final isCounselling = appointment.type == AppointmentType.counselling;
     final color = isCounselling ? AppColors.lavenderDeep : AppColors.mintDeep;
     final soft = isCounselling ? AppColors.lavenderSoft : AppColors.mintSoft;
-    final icon =
-        isCounselling ? Icons.chat_bubble_rounded : Icons.spa_rounded;
+    final icon = isCounselling ? Icons.chat_bubble_rounded : Icons.spa_rounded;
 
     return AppCard(
       padding: const EdgeInsets.all(16),
@@ -598,8 +618,10 @@ class _AppointmentCard extends StatelessWidget {
               ),
               if (appointment.anonymous)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.mintSoft,
                     borderRadius: BorderRadius.circular(10),
@@ -607,8 +629,11 @@ class _AppointmentCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.lock_rounded,
-                          size: 11, color: AppColors.mintDeep),
+                      const Icon(
+                        Icons.lock_rounded,
+                        size: 11,
+                        color: AppColors.mintDeep,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         'Anonymous',
@@ -648,8 +673,11 @@ class _AppointmentCard extends StatelessWidget {
                 spacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Icon(Icons.place_rounded,
-                      size: 16, color: AppColors.blueAccent),
+                  const Icon(
+                    Icons.place_rounded,
+                    size: 16,
+                    color: AppColors.blueAccent,
+                  ),
                   Text(appointment.channel, style: textTheme.bodyMedium),
                 ],
               ),

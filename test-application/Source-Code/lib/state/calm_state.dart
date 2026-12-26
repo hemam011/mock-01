@@ -8,8 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/app_database.dart';
 import 'session_state.dart';
 
-/// Lightweight in-memory UI state for the design preview.
-/// Swap these notifiers for SQLite-backed repositories as features are built.
+/// Local preferences and counsellor service metadata backed by the SQLite
+/// `app_settings` and `counsellor_details` tables (mirrored to SharedPreferences
+/// for immediate restoration on the first frame).
 final selectedMoodProvider = NotifierProvider<SelectedMoodNotifier, String?>(
   SelectedMoodNotifier.new,
 );
@@ -38,6 +39,11 @@ final counsellorAvailabilityProvider =
       CounsellorAvailabilityNotifier.new,
     );
 
+final counsellorProfilesProvider =
+    NotifierProvider<CounsellorProfilesNotifier, List<CounsellorProfile>>(
+      CounsellorProfilesNotifier.new,
+    );
+
 /// Shared guard for every counsellor-only state mutation.
 void _requireAuthorisedCounsellor() {
   if (!isAuthorisedCounsellor) {
@@ -45,25 +51,157 @@ void _requireAuthorisedCounsellor() {
   }
 }
 
+const _selectedMoodKey = 'calm_campus_selected_mood';
+const _breatheMinutesKey = 'calm_campus_breathe_minutes';
+const _remindersEnabledKey = 'calm_campus_reminders_enabled';
+
+void _persistSetting(String key, String value) {
+  unawaited(
+    AppDatabase.instance.database
+        .then((_) => AppDatabase.instance.setSetting(key, value))
+        .catchError((e) => debugPrint('SQLite setting save failed: $e')),
+  );
+  unawaited(
+    SharedPreferences.getInstance()
+        .then((prefs) async {
+          await prefs.setString(key, value);
+          return true;
+        })
+        .catchError((e) {
+          debugPrint('Prefs setting save failed: $e');
+          return false;
+        }),
+  );
+}
+
 class SelectedMoodNotifier extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    unawaited(_load());
+    return null;
+  }
 
-  void select(String? mood) => state = mood;
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final value = prefs.getString(_selectedMoodKey);
+      if (value != null && value.isNotEmpty && ref.mounted) state = value;
+    } catch (_) {}
+  }
+
+  void select(String? mood) {
+    state = mood;
+    if (mood == null) {
+      _persistSetting(_selectedMoodKey, '');
+    } else {
+      _persistSetting(_selectedMoodKey, mood);
+    }
+  }
 }
 
 class BreatheMinutesNotifier extends Notifier<int> {
   @override
-  int build() => 3;
+  int build() {
+    unawaited(_load());
+    return 3;
+  }
 
-  void select(int minutes) => state = minutes;
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final minutes = int.tryParse(prefs.getString(_breatheMinutesKey) ?? '');
+      if (minutes != null && ref.mounted) state = minutes.clamp(1, 10);
+    } catch (_) {}
+  }
+
+  void select(int minutes) {
+    state = minutes.clamp(1, 10);
+    _persistSetting(_breatheMinutesKey, '$state');
+  }
 }
 
 class RemindersEnabledNotifier extends Notifier<bool> {
   @override
-  bool build() => true;
+  bool build() {
+    unawaited(_load());
+    return true;
+  }
 
-  void toggle(bool enabled) => state = enabled;
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_remindersEnabledKey);
+      if (saved != null && ref.mounted) state = saved == '1';
+    } catch (_) {}
+  }
+
+  void toggle(bool enabled) {
+    state = enabled;
+    _persistSetting(_remindersEnabledKey, enabled ? '1' : '0');
+  }
+}
+
+/// Non-identifying counsellor service profile from `counsellor_details`.
+class CounsellorProfile {
+  const CounsellorProfile({
+    required this.id,
+    required this.role,
+    required this.speciality,
+  });
+
+  final String id;
+  final String role;
+  final String speciality;
+}
+
+/// Connects the booking form to the SQLite `counsellor_details` table.
+class CounsellorProfilesNotifier extends Notifier<List<CounsellorProfile>> {
+  @override
+  List<CounsellorProfile> build() {
+    _load();
+    return const [
+      CounsellorProfile(
+        id: 'c-general',
+        role: 'General counsellor',
+        speciality: 'Everyday stress, studies, and campus life.',
+      ),
+      CounsellorProfile(
+        id: 'c-academic',
+        role: 'Academic counsellor',
+        speciality: 'Study pressure, focus, and workload balance.',
+      ),
+      CounsellorProfile(
+        id: 'c-wellness',
+        role: 'Wellness coach',
+        speciality: 'Sleep, routines, and calming habits.',
+      ),
+      CounsellorProfile(
+        id: 'c-peer',
+        role: 'Peer listener',
+        speciality: 'A friendly, understanding ear from a trained peer.',
+      ),
+    ];
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await AppDatabase.instance.listCounsellors();
+      if (rows.isEmpty || !ref.mounted) return;
+      final items = rows
+          .map(
+            (r) => CounsellorProfile(
+              id: (r['id'] ?? '').toString(),
+              role: (r['role'] ?? '').toString(),
+              speciality: (r['speciality'] ?? '').toString(),
+            ),
+          )
+          .where((p) => p.role.isNotEmpty)
+          .toList();
+      if (items.isNotEmpty) state = items;
+    } catch (e) {
+      debugPrint('Failed to load counsellor profiles: $e');
+    }
+  }
 }
 
 enum AppointmentType { counselling, wellness }
@@ -333,8 +471,6 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
   }
 
   Future<void> _load() async {
-    // Start from legacy prefs (if any) immediately so tests/first frame
-    // reflect saved state; then reconcile with SQLite and migrate.
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_appointmentsKey);
@@ -353,33 +489,24 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
           }
         }
       }
+      // After a privacy deletion, keep the local store empty instead of
+      // re-seeding demo appointments.
+      if (prefs.getString('calm_campus_data_cleared_v1') == '1') return;
     } catch (_) {}
+    // No prefs copy: prefer SQLite (authoritative) and only seed demo
+    // defaults when the database is genuinely empty.
     try {
-      // Migration/fallback from legacy prefs is immediate; SQLite is the
-      // authoritative long-term store on device (populated by _persist).
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_appointmentsKey);
-      if (raw == null || raw.isEmpty) {
-        await _persist(state); // seed defaults
+      final rows = await AppDatabase.instance.listAppointments();
+      if (rows.isNotEmpty) {
+        final items = rows.map(Appointment.fromDb).toList();
+        if (ref.mounted) state = items;
+        await _persist(items);
         return;
       }
-      final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        final items = decoded
-            .whereType<Map>()
-            .map((e) => Appointment.fromJson(Map<String, dynamic>.from(e)))
-            .whereType<Appointment>()
-            .toList();
-        if (items.isNotEmpty) {
-          state = items;
-          await _persist(items);
-          return;
-        }
-      }
-      await _persist(state);
     } catch (e) {
-      debugPrint('Failed to load appointments: $e');
+      debugPrint('Failed to load appointments from SQLite: $e');
     }
+    await _persist(state);
   }
 
   Future<void> add(Appointment appointment) async {
@@ -571,9 +698,9 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
         AppDatabase.instance.database
             .then((_) async {
               final db = AppDatabase.instance;
-              for (final item in items) {
-                await db.upsertAppointment(item.toDbRow());
-              }
+              await db.replaceAppointments(
+                items.map((e) => e.toDbRow()).toList(),
+              );
             })
             .catchError(
               (e) => debugPrint('SQLite appointment save failed: $e'),
