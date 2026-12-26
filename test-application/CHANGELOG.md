@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [9594a08] - 2026-12-26 11:35:00 IST
+
+- **Progression**: `7a10798` --> `9594a08`
+- **Old Commit Hash**: `7a10798`
+- **New Commit Hash**: `9594a08`
+- **Timestamp (IST)**: `2026-12-26 11:35:00 IST`
+- **Commit Message**: `feat(data): add privacy-first SQLite database for bookings, moods, appointments and counsellors`
+
+### Progression Summary
+Activity 1 of the final nine-activity roadmap: introduced `lib/data/app_database.dart`, a structured local SQLite store (`calm_campus.db`, version 1) with tables `booking_ids`, `appointments`, `mood_records`, `counsellor_details`, `counsellor_availability` and `app_settings`, plus indexes on booking ID, status, type and mood timestamp. Anonymous tables deliberately contain no student identity columns (no name, email, student ID, roll number or phone); private booking IDs are stored separately from session logistics, and counsellor records hold only service metadata.
+Seeded four non-identifying counsellor service profiles and added a guarded one-time `SharedPreferences` -> SQLite migration (`migrated_from_prefs_v1`) plus `deleteLocalUserData()` for privacy deletion. Wired `AppDatabase.instance` initialisation into `main.dart` (native Android SQLite and WASM-backed web SQLite) and connected `AppointmentsNotifier`, `MoodCheckInsNotifier` and `CounsellorAvailabilityNotifier` in `lib/state/calm_state.dart` to SQLite writes with prefs compatibility.
+Added `test/flutter_test_config.dart` (in-memory SQLite FFI for widget tests) and `test/database_test.dart` covering schema, identity-free columns, appointment/booking ID status synchronisation, mood and availability round-trips, legacy migration and local data deletion. Verified with `flutter analyze` (0 issues), `flutter test` (41/41 passed) and `flutter build web --release --no-wasm-dry-run`.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-26__10-00-00.log (1519 bytes) and 2026-12-26__09-30-54.log (2875 bytes) record the nine-activity roadmap request, starting with Activity 1 (SQLite database for Booking IDs, mood records, appointments and counsellor details without linking anonymous records to student identities).
+setup/keylogger/Windows/logs/2026-12-26__11-05-01.log is the current empty session log.
+
+---
+
 ## [474b417] - 2026-12-26 10:30:05 IST
 
 - **Progression**: `f2c9188` --> `fbde76d` --> `474b417`
