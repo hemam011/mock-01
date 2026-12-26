@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/counsellor_view.dart';
 import '../state/calm_state.dart';
+import '../state/session_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_card.dart';
 
@@ -30,7 +31,8 @@ class _CounsellorDashboardScreenState
     '4:30 PM',
   ];
 
-  void _goBack(BuildContext context) => context.go('/');
+  void _goBack(BuildContext context) =>
+      context.go(sessionProfile.value?.isCounsellor == true ? '/profile' : '/');
 
   Future<void> _accept(CounsellorBooking booking) async {
     try {
