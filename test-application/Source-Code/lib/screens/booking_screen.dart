@@ -50,15 +50,6 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     ),
   ];
 
-  static const _slots = [
-    '9:00 AM',
-    '10:00 AM',
-    '11:30 AM',
-    '2:00 PM',
-    '3:30 PM',
-    '4:30 PM',
-  ];
-
   static const _channels = [
     (label: 'Private chat', icon: Icons.chat_bubble_outline_rounded),
     (label: 'Voice call', icon: Icons.call_outlined),
@@ -71,6 +62,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   int _slotIndex = 1;
   int _channelIndex = 0;
   String? _confirmedBookingId;
+  String? _confirmedWhenLabel;
   final _trackController = TextEditingController();
   String? _trackMessage;
   Appointment? _trackedAppointment;
@@ -157,7 +149,14 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   Future<void> _confirm() async {
     final type = _types[_typeIndex];
     final date = _dates[_dateIndex];
-    final slot = _slots[_slotIndex];
+    final availability = ref.read(counsellorAvailabilityProvider);
+    final availableSlots = counsellorSlots
+        .where((s) => availability.isSlotAvailable(date, s))
+        .toList();
+    if (!availability.acceptingRequests || availableSlots.isEmpty) return;
+    final slot = availableSlots.contains(counsellorSlots[_slotIndex])
+        ? counsellorSlots[_slotIndex]
+        : availableSlots.first;
     final channel = _channels[_channelIndex].label;
     final bookingId = _generateBookingId();
     final appointment = Appointment(
@@ -176,13 +175,23 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     );
     await ref.read(appointmentsProvider.notifier).add(appointment);
     if (!mounted) return;
-    setState(() => _confirmedBookingId = bookingId);
+    setState(() {
+      _confirmedBookingId = bookingId;
+      _confirmedWhenLabel = '${_dateLabel(date)}, $slot';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final confirmed = _confirmedBookingId;
+    final availability = ref.watch(counsellorAvailabilityProvider);
+    final selectedDate = _dates[_dateIndex];
+    final availableSlots = counsellorSlots
+        .where((s) => availability.isSlotAvailable(selectedDate, s))
+        .toList();
+    final canConfirm =
+        availability.acceptingRequests && availableSlots.isNotEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -244,8 +253,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 _ConfirmationCard(
                   bookingId: confirmed,
                   counsellorType: _types[_typeIndex].name,
-                  whenLabel:
-                      '${_dateLabel(_dates[_dateIndex])}, ${_slots[_slotIndex]}',
+                  whenLabel: _confirmedWhenLabel ?? '',
                   channel: _channels[_channelIndex].label,
                   onDone: () => context.pop(),
                   onViewAppointments: () {
@@ -321,22 +329,66 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 const SizedBox(height: 20),
                 SectionHeading(
                   title: 'Time slot',
-                  subtitle: 'Choose an available time.',
+                  subtitle: availability.acceptingRequests
+                      ? 'Choose an available time.'
+                      : 'The counsellor is not accepting new requests right now.',
                 ),
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (var i = 0; i < _slots.length; i++)
-                      ChoiceChip(
-                        key: Key('booking-slot-$i'),
-                        label: Text(_slots[i]),
-                        selected: _slotIndex == i,
-                        onSelected: (_) => setState(() => _slotIndex = i),
+                if (!availability.acceptingRequests)
+                  AppCard(
+                    key: const Key('booking-paused'),
+                    color: AppColors.lavenderSoft.withValues(alpha: 0.55),
+                    borderColor: AppColors.lavender,
+                    padding: const EdgeInsets.all(14),
+                    child: Text(
+                      'New bookings are paused at the moment. Please check back soon — your space is still here for you.',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.ink,
                       ),
-                  ],
-                ),
+                    ),
+                  )
+                else if (availableSlots.isEmpty)
+                  AppCard(
+                    key: const Key('booking-no-slots'),
+                    color: AppColors.blueSoft.withValues(alpha: 0.45),
+                    borderColor: AppColors.lightBlue,
+                    padding: const EdgeInsets.all(14),
+                    child: Text(
+                      'No slots are available on this day. Please choose another day.',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  )
+                else
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (var i = 0; i < counsellorSlots.length; i++)
+                        Builder(
+                          builder: (context) {
+                            final slot = counsellorSlots[i];
+                            final available = availableSlots.contains(slot);
+                            final selected = available && _slotIndex == i;
+                            return ChoiceChip(
+                              key: Key('booking-slot-$i'),
+                              label: Text(slot),
+                              selected: selected,
+                              onSelected: available
+                                  ? (_) => setState(() => _slotIndex = i)
+                                  : null,
+                              avatar: available
+                                  ? null
+                                  : const Icon(
+                                      Icons.lock_clock_rounded,
+                                      size: 15,
+                                    ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
                 const SizedBox(height: 20),
                 SectionHeading(
                   title: 'How would you like to connect?',
@@ -380,7 +432,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 const SizedBox(height: 18),
                 FilledButton.icon(
                   key: const Key('booking-confirm'),
-                  onPressed: _confirm,
+                  onPressed: canConfirm ? _confirm : null,
                   icon: const Icon(Icons.lock_rounded, size: 18),
                   label: const Text('Confirm anonymous booking'),
                 ),

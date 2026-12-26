@@ -31,6 +31,18 @@ final moodCheckInsProvider =
       MoodCheckInsNotifier.new,
     );
 
+final counsellorAvailabilityProvider =
+    NotifierProvider<CounsellorAvailabilityNotifier, CounsellorAvailability>(
+      CounsellorAvailabilityNotifier.new,
+    );
+
+/// Shared guard for every counsellor-only state mutation.
+void _requireAuthorisedCounsellor() {
+  if (!isAuthorisedCounsellor) {
+    throw StateError('Only authorised counsellors can perform this action');
+  }
+}
+
 class SelectedMoodNotifier extends Notifier<String?> {
   @override
   String? build() => null;
@@ -54,7 +66,7 @@ class RemindersEnabledNotifier extends Notifier<bool> {
 
 enum AppointmentType { counselling, wellness }
 
-enum AppointmentStatus { pending, confirmed, completed, rejected }
+enum AppointmentStatus { pending, confirmed, completed, rejected, cancelled }
 
 class Appointment {
   const Appointment({
@@ -347,15 +359,9 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
     await _persist(next);
   }
 
-  void _requireCounsellor() {
-    if (!isAuthorisedCounsellor) {
-      throw StateError('Only authorised counsellors can review requests');
-    }
-  }
-
   /// Accepts an anonymous counselling request and confirms the booking.
   Future<void> acceptRequest(String id) async {
-    _requireCounsellor();
+    _requireAuthorisedCounsellor();
     final next = state
         .map(
           (a) => a.id == id
@@ -376,7 +382,7 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
 
   /// Declines an anonymous counselling request without exposing any identity.
   Future<void> rejectRequest(String id) async {
-    _requireCounsellor();
+    _requireAuthorisedCounsellor();
     final next = state
         .map(
           (a) => a.id == id
@@ -401,7 +407,7 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
     String id, {
     required String whenLabel,
   }) async {
-    _requireCounsellor();
+    _requireAuthorisedCounsellor();
     final next = state
         .map(
           (a) => a.id == id
@@ -441,6 +447,35 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
   /// Returns true when [whenLabel] matches a counsellor-proposed alternative.
   bool hasSuggestedAlternative(String id) =>
       state.any((a) => a.id == id && a.suggestedWhenLabel != null);
+
+  /// Updates a session's status from the counsellor session management page.
+  Future<void> updateStatusAsCounsellor(
+    String id,
+    AppointmentStatus status,
+  ) async {
+    _requireAuthorisedCounsellor();
+    final next = state
+        .map(
+          (a) => a.id == id
+              ? a.copyWith(
+                  status: status,
+                  decision: switch (status) {
+                    AppointmentStatus.confirmed => 'accepted',
+                    AppointmentStatus.completed => 'completed',
+                    AppointmentStatus.cancelled => 'cancelled',
+                    _ => a.decision,
+                  },
+                  cancelRequested: false,
+                  rescheduleRequested: false,
+                  clearRequestedWhenLabel: true,
+                  clearSuggestedWhenLabel: true,
+                )
+              : a,
+        )
+        .toList();
+    state = next;
+    await _persist(next);
+  }
 
   Future<void> _persist(List<Appointment> items) async {
     try {
@@ -555,6 +590,131 @@ class MoodCheckInsNotifier extends Notifier<List<MoodCheckIn>> {
       );
     } catch (e) {
       debugPrint('Failed to save mood check-ins: $e');
+    }
+  }
+}
+
+/// Weekly availability options for authorised counsellors. No personal data.
+const List<String> counsellorDays = [
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
+];
+
+const List<String> counsellorSlots = [
+  '9:00 AM',
+  '10:00 AM',
+  '11:30 AM',
+  '2:00 PM',
+  '3:30 PM',
+  '4:30 PM',
+];
+
+String availabilityKey(int weekday, String slot) => '$weekday-$slot';
+
+class CounsellorAvailability {
+  const CounsellorAvailability({
+    this.acceptingRequests = true,
+    this.enabledSlots = const {},
+  });
+
+  final bool acceptingRequests;
+
+  /// Keys are `"<DateTime.weekday>-<slot>"` (1 = Monday ... 7 = Sunday).
+  final Set<String> enabledSlots;
+
+  bool isSlotAvailable(DateTime date, String slot) =>
+      acceptingRequests &&
+      enabledSlots.contains(availabilityKey(date.weekday, slot));
+
+  bool hasAvailabilityOn(DateTime date) =>
+      acceptingRequests &&
+      counsellorSlots.any(
+        (s) => enabledSlots.contains(availabilityKey(date.weekday, s)),
+      );
+
+  CounsellorAvailability copyWith({
+    bool? acceptingRequests,
+    Set<String>? enabledSlots,
+  }) => CounsellorAvailability(
+    acceptingRequests: acceptingRequests ?? this.acceptingRequests,
+    enabledSlots: enabledSlots ?? this.enabledSlots,
+  );
+
+  static CounsellorAvailability allEnabled() => CounsellorAvailability(
+    acceptingRequests: true,
+    enabledSlots: {
+      for (var day = 1; day <= 7; day++)
+        for (final slot in counsellorSlots) availabilityKey(day, slot),
+    },
+  );
+
+  Map<String, dynamic> toJson() => {
+    'acceptingRequests': acceptingRequests,
+    'enabledSlots': enabledSlots.toList()..sort(),
+  };
+
+  static CounsellorAvailability fromJson(dynamic value) {
+    if (value is! Map) return CounsellorAvailability.allEnabled();
+    final map = Map<String, dynamic>.from(value);
+    final slots = map['enabledSlots'];
+    return CounsellorAvailability(
+      acceptingRequests: map['acceptingRequests'] != false,
+      enabledSlots: slots is List
+          ? slots.whereType<String>().toSet()
+          : CounsellorAvailability.allEnabled().enabledSlots,
+    );
+  }
+}
+
+const _availabilityKey = 'calm_campus_counsellor_availability_v1';
+
+/// Stores counsellor availability locally, scoped to authorised counsellors.
+class CounsellorAvailabilityNotifier extends Notifier<CounsellorAvailability> {
+  @override
+  CounsellorAvailability build() {
+    _load();
+    return CounsellorAvailability.allEnabled();
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_availabilityKey);
+      if (raw == null || raw.isEmpty) return;
+      state = CounsellorAvailability.fromJson(jsonDecode(raw));
+    } catch (e) {
+      debugPrint('Failed to load counsellor availability: $e');
+    }
+  }
+
+  Future<void> setAcceptingRequests(bool accepting) async {
+    _requireAuthorisedCounsellor();
+    final next = state.copyWith(acceptingRequests: accepting);
+    state = next;
+    await _persist(next);
+  }
+
+  Future<void> toggleSlot(int weekday, String slot) async {
+    _requireAuthorisedCounsellor();
+    final key = availabilityKey(weekday, slot);
+    final slots = Set<String>.from(state.enabledSlots);
+    if (!slots.remove(key)) slots.add(key);
+    final next = state.copyWith(enabledSlots: slots);
+    state = next;
+    await _persist(next);
+  }
+
+  Future<void> _persist(CounsellorAvailability value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_availabilityKey, jsonEncode(value.toJson()));
+    } catch (e) {
+      debugPrint('Failed to save counsellor availability: $e');
     }
   }
 }

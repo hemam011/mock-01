@@ -4,6 +4,24 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [474b417] - 2026-12-26 10:30:05 IST
+
+- **Progression**: `f2c9188` --> `fbde76d` --> `474b417`
+- **Old Commit Hash**: `fbde76d`
+- **New Commit Hash**: `474b417`
+- **Timestamp (IST)**: `2026-12-26 10:30:05 IST`
+- **Commit Message**: `feat(counsellor): add session management and availability controls`
+
+### Progression Summary
+Added a counsellor-only session management page (`/counsellor/sessions`, `lib/screens/counsellor_sessions_screen.dart`) with Scheduled/Completed/Cancelled tabs, showing only private booking IDs and session logistics (no identity data). Counsellors can mark scheduled sessions completed/cancelled and restore them to scheduled; updates flow through guarded `updateStatusAsCounsellor`.
+Added local counsellor availability state (`CounsellorAvailabilityNotifier`, `SharedPreferences` key `calm_campus_counsellor_availability_v1`) with an "Accepting new requests" toggle and per-day slot controls. Anonymous booking now respects availability (disabled slots / paused booking) and confirms using an available slot.
+Wired the page from the counsellor dashboard and router guard. Added `test/counsellor_sessions_test.dart`; verified with `flutter analyze` (0 issues), `flutter test` (36/36 passed), `flutter build web --release`, and captured `assets/screenshots/17-counsellor-sessions.png`.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-25__15-08-36.log (2141 bytes), line 2 records the request to create a counsellor session management page showing scheduled and completed sessions, allow authorised counsellors to update appointment status and manage availability.
+
+---
+
 ## [f2c9188] - 2026-12-25 15:54:24 IST
 
 - **Progression**: `ff3f675` --> `89c97a4` --> `f2c9188`

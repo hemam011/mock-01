@@ -319,6 +319,18 @@ class _CounsellorDashboardScreenState
                   ),
                 ],
               ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                key: const Key('counsellor-manage-sessions'),
+                onPressed: () => context.go('/counsellor/sessions'),
+                icon: const Icon(Icons.event_repeat_rounded, size: 18),
+                label: const Text('Manage sessions & availability'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.lavenderDeep,
+                  side: const BorderSide(color: AppColors.lavender),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                ),
+              ),
               const SizedBox(height: 22),
               SectionHeading(
                 title: 'Anonymous requests',
