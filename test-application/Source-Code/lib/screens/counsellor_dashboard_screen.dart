@@ -37,7 +37,9 @@ class _CounsellorDashboardScreenState
   Future<void> _accept(CounsellorBooking booking) async {
     try {
       await ref.read(appointmentsProvider.notifier).acceptRequest(booking.id);
-      _notify('Request accepted. Booking status is now Confirmed.');
+      _notify(
+        'Local demo notification: request accepted. Status is Confirmed; no backend notification was sent.',
+      );
     } on StateError catch (_) {
       _notify('Counsellor authorisation required.', error: true);
     }
@@ -46,7 +48,9 @@ class _CounsellorDashboardScreenState
   Future<void> _reject(CounsellorBooking booking) async {
     try {
       await ref.read(appointmentsProvider.notifier).rejectRequest(booking.id);
-      _notify('Request declined. Student confidentiality is preserved.');
+      _notify(
+        'Local demo notification: request declined. No backend notification was sent.',
+      );
     } on StateError catch (_) {
       _notify('Counsellor authorisation required.', error: true);
     }
@@ -192,7 +196,9 @@ class _CounsellorDashboardScreenState
       await ref
           .read(appointmentsProvider.notifier)
           .suggestAlternative(booking.id, whenLabel: chosen);
-      _notify('Suggested $chosen for ${booking.bookingId}.');
+      _notify(
+        'Local demo notification: suggested $chosen for ${booking.bookingId}. No backend notification was sent.',
+      );
     } on StateError catch (_) {
       _notify('Counsellor authorisation required.', error: true);
     }

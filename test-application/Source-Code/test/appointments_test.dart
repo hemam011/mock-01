@@ -206,6 +206,45 @@ void main() {
     },
   );
 
+  testWidgets('upcoming appointment shows an explicitly local reminder', (
+    tester,
+  ) async {
+    final today = DateTime.now();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'calm_campus_appointments_v1',
+      jsonEncode([
+        {
+          'id': 'reminder-1',
+          'type': 'counselling',
+          'title': 'Anonymous counselling',
+          'subtitle': 'General counsellor',
+          'whenLabel': 'Today, 4:30 PM',
+          'channel': 'Private chat',
+          'anonymous': true,
+          'bookingId': 'CC-REMIND-0001',
+          'counsellorType': 'General counsellor',
+          'timeSlot': '4:30 PM',
+          'scheduledAt': DateTime(
+            today.year,
+            today.month,
+            today.day,
+          ).toIso8601String(),
+          'status': 'confirmed',
+        },
+      ]),
+    );
+
+    await pumpAppointments(tester);
+
+    expect(find.byKey(const Key('appointment-local-reminder')), findsOneWidget);
+    expect(find.textContaining('Local demo reminder:'), findsOneWidget);
+    expect(
+      find.textContaining('no background or server notifications'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('dashboard View all opens the appointments page', (tester) async {
     await pumpAppointments(tester);
     await tester.pumpWidget(const ProviderScope(child: CalmCampusApp()));

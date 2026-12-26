@@ -80,8 +80,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Cancellation requested${appointment.bookingId != null ? ' for ${appointment.bookingId}' : ''}. '
-          'No personal details shared.',
+          'Local demo notification: Cancellation requested${appointment.bookingId != null ? ' for ${appointment.bookingId}' : ''}. '
+          'Saved on this device only; no counsellor was notified.',
         ),
       ),
     );
@@ -93,8 +93,11 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         .withdrawRequest(appointment.id);
     _refreshTracked(appointment.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Request withdrawn.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Local demo update: request withdrawn on this device.'),
+      ),
+    );
   }
 
   Future<void> _acceptSuggested(Appointment appointment) async {
@@ -106,7 +109,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Confirmed for ${appointment.suggestedWhenLabel}. Your booking ID stays the same.',
+          'Local demo update: confirmed for ${appointment.suggestedWhenLabel}. Your booking ID stays the same.',
         ),
       ),
     );
@@ -242,7 +245,11 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
       _refreshTracked(appointment.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Reschedule requested for $requestedWhen.')),
+        SnackBar(
+          content: Text(
+            'Local demo notification: Reschedule requested for $requestedWhen. No counsellor was notified.',
+          ),
+        ),
       );
     }
   }
@@ -283,7 +290,19 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final appointments = ref.watch(appointmentsProvider);
+    final remindersEnabled = ref.watch(remindersEnabledProvider);
     final visible = appointments.where((a) => a.status == _filter).toList();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final reminder = remindersEnabled
+        ? appointments.cast<Appointment?>().firstWhere((appointment) {
+            final date = appointment?.scheduledAt;
+            return appointment?.status == AppointmentStatus.confirmed &&
+                date != null &&
+                !date.isBefore(today) &&
+                date.isBefore(today.add(const Duration(days: 2)));
+          }, orElse: () => null)
+        : null;
 
     return Scaffold(
       body: SafeArea(
@@ -341,6 +360,33 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                 ),
               ),
               const SizedBox(height: 22),
+              if (reminder != null) ...[
+                AppCard(
+                  key: const Key('appointment-local-reminder'),
+                  color: AppColors.mintSoft,
+                  borderColor: AppColors.mint,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.notifications_active_outlined,
+                        color: AppColors.mintDeep,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Local demo reminder: ${reminder.whenLabel}. '
+                          'This in-app notice only appears while CalmCampus is open; '
+                          'there are no background or server notifications.',
+                          key: const Key('appointment-local-reminder-text'),
+                          style: textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
               AppCard(
                 color: AppColors.blueSoft.withValues(alpha: 0.45),
                 borderColor: AppColors.lightBlue,

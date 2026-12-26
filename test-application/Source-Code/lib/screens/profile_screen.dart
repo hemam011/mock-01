@@ -283,7 +283,7 @@ class ProfileScreen extends ConsumerWidget {
                         style: textTheme.titleMedium,
                       ),
                       subtitle: Text(
-                        'A nudge to pause between lectures',
+                        'Local in-app reminders only; no background or server notifications',
                         style: textTheme.bodyMedium,
                       ),
                       value: reminders,

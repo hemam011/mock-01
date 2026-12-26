@@ -39,8 +39,13 @@ class _CounsellorSessionsScreenState
           .read(appointmentsProvider.notifier)
           .updateStatusAsCounsellor(id, status);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Local demo notification: $message No backend notification was sent.',
+          ),
+        ),
+      );
     } on StateError catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

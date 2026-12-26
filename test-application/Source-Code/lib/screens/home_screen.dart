@@ -305,7 +305,7 @@ class HomeScreen extends ConsumerWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Cancellation requested privately. No personal details shared.',
+                          'Local demo notification: cancellation request saved on this device. No counsellor was notified.',
                         ),
                       ),
                     );

@@ -82,7 +82,7 @@ void main() {
 
     await scrollToAndTap(tester, find.byKey(const Key('counsellor-accept-r1')));
     expect(
-      find.text('Request accepted. Booking status is now Confirmed.'),
+      find.textContaining('Local demo notification: request accepted.'),
       findsOneWidget,
     );
     expect(find.byKey(const Key('counsellor-request-r1')), findsNothing);
@@ -103,7 +103,7 @@ void main() {
 
     await scrollToAndTap(tester, find.byKey(const Key('counsellor-reject-r2')));
     expect(
-      find.text('Request declined. Student confidentiality is preserved.'),
+      find.textContaining('Local demo notification: request declined.'),
       findsOneWidget,
     );
     expect(find.byKey(const Key('counsellor-request-r2')), findsNothing);

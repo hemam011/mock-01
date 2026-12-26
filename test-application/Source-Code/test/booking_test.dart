@@ -67,6 +67,10 @@ void main() {
       await scrollToAndTap(tester, find.byKey(const Key('booking-confirm')));
 
       expect(find.text('Booking requested anonymously'), findsOneWidget);
+      expect(
+        find.byKey(const Key('booking-local-confirmation')),
+        findsOneWidget,
+      );
       expect(find.text('Your private booking ID'), findsOneWidget);
       final idFinder = find.descendant(
         of: find.byKey(const Key('booking-id')),

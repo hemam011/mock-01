@@ -761,6 +761,11 @@ class _ConfirmationCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
+          const Text(
+            'Local demo confirmation: saved on this device only; no counsellor was notified.',
+            key: Key('booking-local-confirmation'),
+          ),
+          const SizedBox(height: 10),
           Text('Your private booking ID', style: textTheme.labelMedium),
           const SizedBox(height: 6),
           Container(

@@ -269,7 +269,7 @@ void main() {
       expect(cancelled['cancelRequested'], isTrue);
       expect(
         find.text(
-          'Cancellation requested privately. No personal details shared.',
+          'Local demo notification: cancellation request saved on this device. No counsellor was notified.',
         ),
         findsOneWidget,
       );

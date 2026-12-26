@@ -4,6 +4,14 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## Activity 5 — Local demo appointment notifications
+
+- Added clearly labeled on-device confirmation/update notices for student bookings, cancellation/reschedule requests, and counsellor decisions.
+- Added an in-app reminder banner for confirmed appointments today or tomorrow when reminders are enabled. The reminder preference now explains that it only affects local in-app notices.
+- No remote push service, backend delivery, Android background scheduling, or counsellor delivery is configured; notices are demo feedback only and only render while the app is open.
+
+---
+
 ## Activity 4 — Demo access boundaries, consent, and privacy controls
 
 - Removed hard-coded counsellor access codes. Local counsellor demo access now requires a build-time `CALMCAMPUS_DEMO_COUNSELLOR_CODE`; the counsellor role is memory-only and old saved counsellor sessions are cleared on launch. Debug-only preview bypasses are disabled in release builds.
