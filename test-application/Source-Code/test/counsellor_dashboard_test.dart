@@ -36,6 +36,7 @@ const _appointmentsJson =
 
 void main() {
   setUp(() {
+    counsellorDemoCodeOverride = 'CAMP1234';
     SharedPreferences.setMockInitialValues({
       'calm_campus_appointments_v1': _appointmentsJson,
       'calm_campus_mood_checkins_v1':
@@ -165,11 +166,13 @@ void main() {
     expect(find.text('Counsellor workspace'), findsNothing);
   });
 
-  test('counsellor access codes are verified locally', () {
+  test('only the configured local demo code grants counsellor access', () {
     expect(verifyCounsellorAccessCode('CAMP1234'), isTrue);
     expect(verifyCounsellorAccessCode(' camp1234 '), isTrue);
-    expect(verifyCounsellorAccessCode('CC-STAFF-2026'), isTrue);
+    expect(verifyCounsellorAccessCode('CC-STAFF-2026'), isFalse);
     expect(verifyCounsellorAccessCode('GUESS123'), isFalse);
     expect(verifyCounsellorAccessCode(''), isFalse);
+    counsellorDemoCodeOverride = '';
+    expect(verifyCounsellorAccessCode('CAMP1234'), isFalse);
   });
 }

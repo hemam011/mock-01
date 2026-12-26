@@ -12,6 +12,7 @@ import 'package:calm_campus/state/session_state.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    counsellorDemoCodeOverride = 'CAMP1234';
     splashCompleted.value = true;
     onboardingCompleted.value = true;
     sessionProfile.value = null;
@@ -125,7 +126,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
-    expect(find.text('Invalid counsellor access code.'), findsOneWidget);
+    expect(find.text('Invalid counsellor demo code.'), findsOneWidget);
     expect(sessionProfile.value, isNull);
 
     await tester.enterText(
@@ -141,7 +142,8 @@ void main() {
 
     // Access code is never persisted.
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('calm_campus_session_role'), 'counsellor');
+    expect(prefs.getString('calm_campus_session_role'), isNull);
+    expect(prefs.getString('calm_campus_session_email'), isNull);
     expect(
       prefs.getKeys().any(
         (k) => (prefs.getString(k) ?? '').contains('CAMP1234'),
@@ -154,11 +156,26 @@ void main() {
     await tester.tap(find.byType(NavigationDestination).at(3));
     await tester.pumpAndSettle();
     expect(
-      find.text('Verified counsellor · dr.lee@campus.edu'),
+      find.text('Local counsellor demo · dr.lee@campus.edu'),
       findsOneWidget,
     );
     expect(find.text('Counsellor session'), findsOneWidget);
   });
+
+  test(
+    'a previously saved counsellor role cannot restore after restart',
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('calm_campus_session_role', 'counsellor');
+      await prefs.setString('calm_campus_session_email', 'staff@campus.edu');
+
+      await loadSession();
+
+      expect(sessionProfile.value, isNull);
+      expect(prefs.getString('calm_campus_session_role'), isNull);
+      expect(prefs.getString('calm_campus_session_email'), isNull);
+    },
+  );
 
   testWidgets('Student login screen offers an anonymous fallback', (
     tester,

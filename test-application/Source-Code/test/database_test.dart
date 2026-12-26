@@ -208,12 +208,26 @@ void main() {
         'journal': 'Note',
         'created_at': '2026-12-26T09:00:00.000',
       });
+      await AppDatabase.instance.setSetting(
+        'calm_campus_selected_mood',
+        'Calm',
+      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('calm_campus_session_email', 'student@campus.edu');
+      await prefs.setString('calm_campus_booking_consent_v1', 'consented');
 
       await AppDatabase.instance.deleteLocalUserData();
 
       expect(await AppDatabase.instance.listAppointments(), isEmpty);
       expect(await AppDatabase.instance.listBookingIds(), isEmpty);
       expect(await AppDatabase.instance.listMoodRecords(), isEmpty);
+      expect(
+        await AppDatabase.instance.getSetting('calm_campus_selected_mood'),
+        isNull,
+      );
+      expect(prefs.getString('calm_campus_session_email'), isNull);
+      expect(prefs.getString('calm_campus_booking_consent_v1'), isNull);
+      expect(prefs.getString('calm_campus_data_cleared_v1'), '1');
       expect(
         (await AppDatabase.instance.listCounsellors()).length,
         greaterThanOrEqualTo(4),

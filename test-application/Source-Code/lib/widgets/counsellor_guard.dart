@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +17,7 @@ class CounsellorGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (preview || isAuthorisedCounsellor) return child;
+    if ((preview && kDebugMode) || isAuthorisedCounsellor) return child;
 
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
@@ -46,8 +47,8 @@ class CounsellorGuard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'This workspace contains confidential counselling operations. '
-                    'Sign in with your verified campus counsellor access code to continue.',
+                    'This demo shows anonymous appointment logistics only. '
+                    'Counsellor access here is not real staff verification.',
                     style: textTheme.bodyMedium,
                     textAlign: TextAlign.center,
                   ),

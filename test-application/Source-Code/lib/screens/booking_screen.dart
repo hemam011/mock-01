@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../state/calm_state.dart';
 import '../theme/app_colors.dart';
@@ -102,6 +103,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   int _dateIndex = 0;
   int _slotIndex = 1;
   int _channelIndex = 0;
+  bool _hasBookingConsent = false;
   String? _confirmedBookingId;
   String? _confirmedWhenLabel;
   final _trackController = TextEditingController();
@@ -188,6 +190,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   }
 
   Future<void> _confirm() async {
+    if (!_hasBookingConsent) return;
     final types = _counsellorTypes(ref.read(counsellorProfilesProvider));
     final type = types[_typeIndex.clamp(0, types.length - 1)];
     final date = _dates[_dateIndex];
@@ -201,6 +204,11 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         : availableSlots.first;
     final channel = _channels[_channelIndex].label;
     final bookingId = _generateBookingId();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'calm_campus_booking_consent_v1',
+      DateTime.now().toUtc().toIso8601String(),
+    );
     final appointment = Appointment(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       type: AppointmentType.counselling,
@@ -235,7 +243,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         .where((s) => availability.isSlotAvailable(selectedDate, s))
         .toList();
     final canConfirm =
-        availability.acceptingRequests && availableSlots.isNotEmpty;
+        availability.acceptingRequests &&
+        availableSlots.isNotEmpty &&
+        _hasBookingConsent;
 
     return Scaffold(
       body: SafeArea(
@@ -452,21 +462,38 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 AppCard(
                   color: AppColors.blueSoft.withValues(alpha: 0.45),
                   borderColor: AppColors.lightBlue,
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.info_outline_rounded,
-                        size: 18,
-                        color: AppColors.blueAccent,
+                      Text(
+                        'Before you book',
+                        style: textTheme.titleSmall?.copyWith(
+                          color: AppColors.blueAccent,
+                        ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Your booking is stored privately on this device. No name, email, or student ID is asked for.',
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: AppColors.ink,
+                      const SizedBox(height: 4),
+                      Text(
+                        'This demo saves your booking ID and appointment details on this device only. It is not monitored in real time. Confidentiality can have safety or legal limits; if you may be in immediate danger, contact local emergency services or campus support.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      Material(
+                        color: Colors.transparent,
+                        child: CheckboxListTile(
+                          key: const Key('booking-consent'),
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value: _hasBookingConsent,
+                          onChanged: (value) => setState(
+                            () => _hasBookingConsent = value ?? false,
+                          ),
+                          title: const Text(
+                            'I understand and consent to storing these booking details locally.',
                           ),
                         ),
                       ),

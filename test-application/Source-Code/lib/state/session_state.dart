@@ -33,8 +33,8 @@ class SessionProfile {
       email != null ? 'Student account · $email' : 'Signed in as a student',
     SessionRole.counsellor =>
       email != null
-          ? 'Verified counsellor · $email'
-          : 'Verified counsellor session',
+          ? 'Local counsellor demo · $email'
+          : 'Local counsellor demo session',
   };
 }
 
@@ -59,6 +59,10 @@ String _roleToString(SessionRole role) => switch (role) {
 Future<void> loadSession() async {
   final prefs = await SharedPreferences.getInstance();
   final role = _roleFromString(prefs.getString(_roleKey));
+  if (role == SessionRole.counsellor) {
+    await clearSession();
+    return;
+  }
   sessionProfile.value = role == null
       ? null
       : SessionProfile(
@@ -107,12 +111,23 @@ Future<void> startStudentSession({
   ),
 );
 
-/// Demo access codes for authorised campus counsellors. Verified locally at
-/// sign-in and never persisted — only the role and email are saved.
-const Set<String> counsellorAccessCodes = {'CAMP1234', 'CC-STAFF-2026'};
+/// Optional local demo credential. This is not a production authentication
+/// mechanism; values compiled into an app can be extracted from its binary.
+const _demoCounsellorCode = String.fromEnvironment(
+  'CALMCAMPUS_DEMO_COUNSELLOR_CODE',
+);
 
-bool verifyCounsellorAccessCode(String? code) =>
-    counsellorAccessCodes.contains(code?.trim().toUpperCase());
+@visibleForTesting
+String? counsellorDemoCodeOverride;
+
+bool get isCounsellorDemoAccessConfigured =>
+    (counsellorDemoCodeOverride ?? _demoCounsellorCode).trim().isNotEmpty;
+
+bool verifyCounsellorAccessCode(String? code) {
+  final configured = counsellorDemoCodeOverride ?? _demoCounsellorCode;
+  return configured.trim().isNotEmpty &&
+      code?.trim().toUpperCase() == configured.trim().toUpperCase();
+}
 
 bool get isAuthorisedCounsellor => sessionProfile.value?.isCounsellor ?? false;
 
@@ -122,10 +137,15 @@ Future<void> startCounsellorSession({
   required String accessCode,
 }) async {
   if (!verifyCounsellorAccessCode(accessCode)) {
-    throw StateError('Invalid counsellor access code');
+    throw StateError('Invalid or unconfigured counsellor demo code');
   }
-  await _saveSession(
-    SessionProfile(role: SessionRole.counsellor, email: email.trim()),
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove(_roleKey);
+  await prefs.remove(_nameKey);
+  await prefs.remove(_emailKey);
+  sessionProfile.value = SessionProfile(
+    role: SessionRole.counsellor,
+    email: email.trim(),
   );
 }
 

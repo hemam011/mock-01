@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/app_database.dart';
 import '../state/calm_state.dart';
 import '../state/session_state.dart';
 import '../theme/app_colors.dart';
@@ -9,6 +10,49 @@ import '../widgets/app_card.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+
+  Future<void> _deleteLocalData(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete local data?'),
+        content: const Text(
+          'This permanently removes mood check-ins, journal notes, bookings, '
+          'booking IDs, saved preferences, and saved sign-in details from this '
+          'device. Counsellor service information will remain.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep data'),
+          ),
+          FilledButton(
+            key: const Key('privacy-delete-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete local data'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await AppDatabase.instance.deleteLocalUserData();
+      ref.read(appointmentsProvider.notifier).clearLocalData();
+      ref.read(moodCheckInsProvider.notifier).clearLocalData();
+      await clearSession();
+      if (context.mounted) context.go('/welcome');
+    } catch (error) {
+      debugPrint('Failed to delete local CalmCampus data: $error');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not delete local data. Try again.'),
+          ),
+        );
+      }
+    }
+  }
 
   Future<void> _signOut(BuildContext context) async {
     await clearSession();
@@ -273,6 +317,57 @@ class ProfileScreen extends ConsumerWidget {
                         Icons.check_circle_rounded,
                         color: AppColors.mintDeep,
                       ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            SectionHeading(
+              title: 'Privacy & your data',
+              subtitle: 'This demo works on this device',
+            ),
+            const SizedBox(height: 14),
+            AppCard(
+              color: AppColors.blueSoft.withValues(alpha: 0.4),
+              borderColor: AppColors.lightBlue,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Mood check-ins, journal notes, and anonymous booking details '
+                    'are stored locally on this device. This demo has no secure '
+                    'backend, and counsellors do not receive live requests. '
+                    'Anyone with access to your unlocked device may see local data.',
+                    style: textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Counselling confidentiality can have safety or legal limits. '
+                    'CalmCampus is not an emergency service; for immediate danger, '
+                    'contact local emergency services or campus support.',
+                    style: textTheme.bodyMedium,
+                  ),
+                  const Divider(height: 24),
+                  Material(
+                    color: Colors.transparent,
+                    child: ListTile(
+                      key: const Key('privacy-delete-local-data'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: Colors.red,
+                      ),
+                      title: Text(
+                        'Delete local data',
+                        style: textTheme.titleMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'Remove saved moods, bookings, and sign-in details',
+                      ),
+                      onTap: () => _deleteLocalData(context, ref),
                     ),
                   ),
                 ],

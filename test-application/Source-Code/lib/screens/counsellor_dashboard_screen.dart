@@ -286,7 +286,7 @@ class _CounsellorDashboardScreenState
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Confidential by design. Only private booking IDs and session logistics are shown — never names, emails, student IDs, journals or mood data.',
+                        'This demo shows private booking IDs and session logistics only—no names, emails, student IDs, journals, or mood data. Data is local, and this screen is not protected by server authentication.',
                         style: textTheme.bodyMedium?.copyWith(
                           color: AppColors.ink,
                         ),

@@ -444,6 +444,12 @@ class AppDatabase {
     final db = await database;
     await db.transaction((txn) async {
       final now = _nowIso();
+      if (rows.isNotEmpty) {
+        await txn.insert('app_settings', {
+          'key': 'user_data_cleared',
+          'value': '0',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
       final existing = await txn.query(
         'appointments',
         columns: ['id', 'created_at'],
@@ -623,11 +629,27 @@ class AppDatabase {
       await txn.delete('mood_records');
       await txn.delete('appointments');
       await txn.delete('booking_ids');
+      await txn.delete(
+        'app_settings',
+        where: 'key IN (?, ?, ?)',
+        whereArgs: [
+          'calm_campus_selected_mood',
+          'calm_campus_reminders_enabled',
+          'calm_campus_breathe_minutes',
+        ],
+      );
     });
     await setSetting('user_data_cleared', '1');
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('calm_campus_mood_checkins_v1');
     await prefs.remove('calm_campus_appointments_v1');
+    await prefs.remove('calm_campus_selected_mood');
+    await prefs.remove('calm_campus_reminders_enabled');
+    await prefs.remove('calm_campus_breathe_minutes');
+    await prefs.remove('calm_campus_booking_consent_v1');
+    await prefs.remove('calm_campus_session_role');
+    await prefs.remove('calm_campus_session_name');
+    await prefs.remove('calm_campus_session_email');
     await prefs.setString('calm_campus_data_cleared_v1', '1');
   }
 }

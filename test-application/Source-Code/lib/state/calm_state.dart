@@ -97,6 +97,8 @@ class SelectedMoodNotifier extends Notifier<String?> {
       _persistSetting(_selectedMoodKey, mood);
     }
   }
+
+  void clearLocalData() => state = null;
 }
 
 class BreatheMinutesNotifier extends Notifier<int> {
@@ -473,6 +475,10 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString('calm_campus_data_cleared_v1') == '1') {
+        if (ref.mounted) state = const [];
+        return;
+      }
       final raw = prefs.getString(_appointmentsKey);
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw);
@@ -489,9 +495,6 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
           }
         }
       }
-      // After a privacy deletion, keep the local store empty instead of
-      // re-seeding demo appointments.
-      if (prefs.getString('calm_campus_data_cleared_v1') == '1') return;
     } catch (_) {}
     // No prefs copy: prefer SQLite (authoritative) and only seed demo
     // defaults when the database is genuinely empty.
@@ -520,6 +523,8 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
     state = next;
     await _persist(next);
   }
+
+  void clearLocalData() => state = const [];
 
   /// Requests cancellation for an anonymous booking, stored locally only.
   Future<void> requestCancel(String id) async {
@@ -710,6 +715,9 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
         _appointmentsKey,
         jsonEncode(items.map((e) => e.toJson()).toList()),
       );
+      if (items.isNotEmpty) {
+        await prefs.remove('calm_campus_data_cleared_v1');
+      }
     } catch (e) {
       debugPrint('Failed to mirror appointments to preferences: $e');
     }
@@ -764,6 +772,11 @@ class MoodCheckInsNotifier extends Notifier<List<MoodCheckIn>> {
   List<MoodCheckIn> build() {
     _load();
     return const [];
+  }
+
+  void clearLocalData() {
+    state = const [];
+    ref.read(selectedMoodProvider.notifier).clearLocalData();
   }
 
   Future<void> _load() async {
@@ -845,6 +858,9 @@ class MoodCheckInsNotifier extends Notifier<List<MoodCheckIn>> {
         AppDatabase.instance.database
             .then((_) async {
               final db = AppDatabase.instance;
+              if (items.isNotEmpty) {
+                await db.setSetting('user_data_cleared', '0');
+              }
               await db.clearMoodRecords();
               for (final item in items) {
                 await db.insertMoodRecord({
@@ -862,6 +878,9 @@ class MoodCheckInsNotifier extends Notifier<List<MoodCheckIn>> {
         _moodCheckInsKey,
         jsonEncode(items.map((e) => e.toJson()).toList()),
       );
+      if (items.isNotEmpty) {
+        await prefs.remove('calm_campus_data_cleared_v1');
+      }
     } catch (e) {
       debugPrint('Failed to save mood check-ins: $e');
     }

@@ -63,6 +63,7 @@ void main() {
       await scrollToAndTap(tester, find.byKey(const Key('booking-date-2')));
       await scrollToAndTap(tester, find.byKey(const Key('booking-slot-4')));
       await scrollToAndTap(tester, find.text('Voice call'));
+      await scrollToAndTap(tester, find.byKey(const Key('booking-consent')));
       await scrollToAndTap(tester, find.byKey(const Key('booking-confirm')));
 
       expect(find.text('Booking requested anonymously'), findsOneWidget);
@@ -96,6 +97,7 @@ void main() {
       expect(decoded.first['counsellorType'], 'Wellness coach');
       expect(decoded.first['timeSlot'], '3:30 PM');
       expect(decoded.first['anonymous'], true);
+      expect(prefs.getString('calm_campus_booking_consent_v1'), isNotNull);
     },
   );
 

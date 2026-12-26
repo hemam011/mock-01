@@ -209,6 +209,44 @@ void main() {
     },
   );
 
+  test(
+    'new appointment data is retained after a prior privacy deletion',
+    () async {
+      await AppDatabase.instance.deleteLocalUserData();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('calm_campus_data_cleared_v1'), '1');
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(appointmentsProvider);
+      await _settleDatabase();
+      await container
+          .read(appointmentsProvider.notifier)
+          .add(
+            Appointment(
+              id: 'after-delete-1',
+              type: AppointmentType.counselling,
+              title: 'Anonymous counselling',
+              subtitle: 'General counsellor',
+              whenLabel: 'Tomorrow, 10:00 AM',
+              channel: 'Private chat',
+              anonymous: true,
+              bookingId: 'CC-NEW-0001',
+              counsellorType: 'General counsellor',
+              status: AppointmentStatus.pending,
+            ),
+          );
+      await _settleDatabase();
+
+      expect(prefs.getString('calm_campus_data_cleared_v1'), isNull);
+      expect(await AppDatabase.instance.getSetting('user_data_cleared'), '0');
+      expect(
+        (await AppDatabase.instance.listAppointments()).single['booking_id'],
+        'CC-NEW-0001',
+      );
+    },
+  );
+
   testWidgets(
     'dashboard cancel button requests cancellation instead of deleting',
     (tester) async {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,8 +41,8 @@ GoRouter createAppRouter() => GoRouter(
     sessionProfile,
   ]),
   redirect: (context, state) {
-    // Preview links hold their screen for design captures.
-    if (state.uri.queryParameters['preview'] == '1') return null;
+    // Design previews may bypass the guard in debug builds only.
+    if (kDebugMode && state.uri.queryParameters['preview'] == '1') return null;
 
     final location = state.matchedLocation;
     if (location == '/splash' && splashCompleted.value) {

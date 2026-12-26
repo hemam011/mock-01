@@ -4,6 +4,15 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## Activity 4 — Demo access boundaries, consent, and privacy controls
+
+- Removed hard-coded counsellor access codes. Local counsellor demo access now requires a build-time `CALMCAMPUS_DEMO_COUNSELLOR_CODE`; the counsellor role is memory-only and old saved counsellor sessions are cleared on launch. Debug-only preview bypasses are disabled in release builds.
+- Labeled the counsellor gate as a local demo rather than staff verification. Added an explicit booking-consent checkbox, local-storage details, confidentiality/safety limits, and emergency-support guidance.
+- Added a confirmed local-data deletion action for mood/journal data, bookings/IDs, selected settings, booking consent, and saved sign-in details while retaining non-personal counsellor service metadata.
+- A local code in a client binary is not secure authentication. Production staff verification, server-enforced authorization, encrypted remote storage, and a reviewed privacy policy require a real backend and institutional deployment.
+
+---
+
 ## Activity 3 — Persistent anonymous booking and appointment management
 
 - Made SQLite appointment writes complete before booking, cancellation, rescheduling, or counsellor status actions report success. SQLite persistence errors now propagate instead of being silently treated as a saved booking; the preferences copy remains a logged compatibility mirror.

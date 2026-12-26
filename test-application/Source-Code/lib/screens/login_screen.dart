@@ -54,7 +54,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (_isCounsellor) {
         if (!verifyCounsellorAccessCode(_secondController.text)) {
           setState(() {
-            _error = 'Invalid counsellor access code.';
+            _error = isCounsellorDemoAccessConfigured
+                ? 'Invalid counsellor demo code.'
+                : 'Counsellor demo access is not configured in this build.';
             _submitting = false;
           });
           return;
@@ -157,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 _isCounsellor
-                                    ? 'A separate sign-in for verified campus counsellors.'
+                                    ? 'Local demo gate only. It does not verify staff identity or protect real records.'
                                     : 'Optional — you can still use every basic feature anonymously.',
                                 style: textTheme.bodyMedium,
                               ),
@@ -233,7 +235,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           onFieldSubmitted: (_) => _submit(),
                           decoration: InputDecoration(
                             hintText: _isCounsellor
-                                ? 'Counsellor-only code'
+                                ? 'Configured demo code'
                                 : 'How should we greet you?',
                             prefixIcon: Icon(
                               _isCounsellor
@@ -315,7 +317,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Expanded(
                           child: Text(
                             _isCounsellor
-                                ? 'Counsellor sessions stay separate from student and anonymous spaces.'
+                                ? 'Demo only: credentials are compiled into the app and are not secure. A real service needs server-side staff verification.'
                                 : 'Signing in is optional. Anonymous mode never asks for personal identification.',
                             style: textTheme.bodyMedium?.copyWith(
                               color: AppColors.mintDeep,
