@@ -65,7 +65,7 @@ class WelcomeScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'Private',
+                                  'On-device demo',
                                   style: textTheme.labelMedium?.copyWith(
                                     color: AppColors.mintDeep,
                                   ),

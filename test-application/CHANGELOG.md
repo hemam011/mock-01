@@ -4,6 +4,14 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## Activity 6 — Responsive app shell and clearer privacy copy
+
+- Constrained routed app content to a centered 760px maximum on wide screens while preserving full-width phone layouts; added viewport tests for 390px and 1280px widths.
+- Updated onboarding and welcome labels so demo data handling and the lack of a live counsellor service are explicit instead of promising complete privacy.
+- Existing color palette, component patterns, and bottom navigation remain in place.
+
+---
+
 ## Activity 5 — Local demo appointment notifications
 
 - Added clearly labeled on-device confirmation/update notices for student bookings, cancellation/reschedule requests, and counsellor decisions.

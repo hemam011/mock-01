@@ -45,6 +45,29 @@ class _CalmCampusAppState extends State<CalmCampusApp> {
       title: 'CalmCampus',
       theme: AppTheme.light,
       routerConfig: _router,
+      builder: (context, child) => LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth < 760
+              ? constraints.maxWidth
+              : 760.0;
+          return SizedBox(
+            width: constraints.maxWidth,
+            height: constraints.maxHeight,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(size: Size(width, constraints.maxHeight)),
+                child: SizedBox(
+                  width: width,
+                  height: constraints.maxHeight,
+                  child: child,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
       debugShowCheckedModeBanner: false,
     );
   }

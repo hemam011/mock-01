@@ -25,13 +25,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _pages = [
     (
       title: 'Anonymous counselling',
-      body: 'Talk with trained counsellors in complete privacy. No names, no records, no judgement — just a safe space to be heard.',
+      body: 'Explore anonymous support without entering a name. This demo stores appointment details on your device and is not connected to a live counselling service.',
       tag: 'Private support',
       icon: Icons.shield_rounded,
     ),
     (
       title: 'Mood tracking',
-      body: 'Check in with how you feel each day and notice gentle patterns over time, so you learn what helps you reset.',
+      body: 'Save mood check-ins on this device and notice gentle patterns over time, so you learn what helps you reset.',
       tag: 'Know yourself',
       icon: Icons.mood_rounded,
     ),
