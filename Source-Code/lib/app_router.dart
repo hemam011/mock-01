@@ -6,6 +6,7 @@ import 'screens/article_screen.dart';
 import 'screens/booking_screen.dart';
 import 'screens/breathe_screen.dart';
 import 'screens/counsellor_dashboard_screen.dart';
+import 'screens/counsellor_sessions_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/insights_screen.dart';
 import 'screens/login_screen.dart';
@@ -102,6 +103,13 @@ GoRouter createAppRouter() => GoRouter(
         child: CounsellorDashboardScreen(
           preview: state.uri.queryParameters['preview'] == '1',
         ),
+      ),
+    ),
+    GoRoute(
+      path: '/counsellor/sessions',
+      builder: (context, state) => CounsellorGuard(
+        preview: state.uri.queryParameters['preview'] == '1',
+        child: const CounsellorSessionsScreen(),
       ),
     ),
     GoRoute(

@@ -483,6 +483,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         return 'Completed';
       case AppointmentStatus.rejected:
         return 'Rejected';
+      case AppointmentStatus.cancelled:
+        return 'Cancelled';
     }
   }
 
@@ -495,6 +497,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
       case AppointmentStatus.completed:
         return AppColors.blueAccent;
       case AppointmentStatus.rejected:
+        return AppColors.muted;
+      case AppointmentStatus.cancelled:
         return AppColors.muted;
     }
   }
@@ -509,6 +513,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         return AppColors.blueSoft;
       case AppointmentStatus.rejected:
         return AppColors.border;
+      case AppointmentStatus.cancelled:
+        return AppColors.blueSoft;
     }
   }
 
@@ -522,6 +528,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
         return Icons.check_circle_rounded;
       case AppointmentStatus.rejected:
         return Icons.cancel_outlined;
+      case AppointmentStatus.cancelled:
+        return Icons.event_busy_rounded;
     }
   }
 }
