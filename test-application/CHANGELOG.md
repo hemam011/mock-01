@@ -4,6 +4,14 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## Activity 7 — Full regression and Android device checks
+
+- Updated the dashboard-to-booking integration test to provide required informed consent.
+- Ran the complete Flutter test suite: **51 passed**. `flutter analyze` reported **no issues**.
+- Flutter/ADB detected no Android phone and no configured emulator. Android installation and device-level behavior remain unverified in this environment.
+
+---
+
 ## Activity 6 — Responsive app shell and clearer privacy copy
 
 - Constrained routed app content to a centered 760px maximum on wide screens while preserving full-width phone layouts; added viewport tests for 390px and 1280px widths.

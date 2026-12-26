@@ -109,6 +109,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(slot);
     await tester.pumpAndSettle();
+    final consent = find.byKey(const Key('booking-consent'));
+    await tester.scrollUntilVisible(
+      consent,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(consent);
+    await tester.pumpAndSettle();
     final confirm = find.byKey(const Key('booking-confirm'));
     await tester.scrollUntilVisible(confirm, 200, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
