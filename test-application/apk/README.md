@@ -5,11 +5,16 @@ Release APKs are copied here after a build. Generated artifacts — do not edit 
 ```powershell
 cd ..\Source-Code
 flutter build apk --release
-Copy-Item ..\Source-Code\build\app\outputs\flutter-apk\app-release.apk .\<app_name>-1.0.0.apk
+Copy-Item build\app\outputs\flutter-apk\app-release.apk ..\apk\CalmCampus-1.0.0.apk
 ```
 
-Install on a connected phone with `adb install -r <file>.apk`, or with
-`flutter install` from `Source-Code/`.
+Install the provided APK on a connected phone with:
 
-Release builds currently use the Flutter debug signing config. Configure a production
-keystore before publishing to a store.
+```powershell
+adb install -r ..\apk\CalmCampus-1.0.0.apk
+```
+
+`CalmCampus-1.0.0.apk` is a release-mode build signed with the Android debug key.
+It was not installed on a physical phone because no device or emulator was
+connected during this build. Configure a production application ID and keystore
+before distribution through an app store.

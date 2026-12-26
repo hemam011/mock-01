@@ -4,6 +4,16 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## Activity 8 — Release APK and delivery documentation
+
+- Built the release-mode APK at `apk/CalmCampus-1.0.0.apk` (56.6 MB). Android package metadata reports `com.example.calm_campus`, version `1.0.0` / code `1`, and API 24 minimum.
+- `aapt dump badging` confirmed package/version metadata and `apksigner verify` passed (v2 signature; Android debug certificate).
+- The APK was built without a demo counsellor code, so counsellor login is disabled in this binary rather than shipping an extractable demo credential.
+- Updated the application README and APK instructions with build/install commands, demo features, privacy and notification limits, signing/application-ID caveats, and the unverified phone-install status.
+- No Android device/emulator was connected, so no installation or physical-device interaction test was possible.
+
+---
+
 ## Activity 7 — Full regression and Android device checks
 
 - Updated the dashboard-to-booking integration test to provide required informed consent.
